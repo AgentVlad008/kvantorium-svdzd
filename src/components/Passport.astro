@@ -111,10 +111,22 @@ const stamps = [
 			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
 			Скачать паспорт
 		</button>
+		<details class="proof">
+			<summary>Подтвердить для конкурса</summary>
+			<p>Сначала отправь скачанный паспорт в комментарии. Введи номер, полученный от организатора для твоей заявки. Используй тот же браузер.</p>
+			<label>Номер проверки<input inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 цифр"/></label>
+			<button type="button" class="sign">Получить ответ</button>
+			<div hidden>
+				<label>Ответ для организатора<textarea readonly rows="4"></textarea></label>
+				<button type="button" class="copy">Скопировать ответ</button>
+			</div>
+			<p role="status"></p>
+		</details>
 		<div role="status" data-save-error></div>
 		<button type="button" class="reset-progress">Сбросить прогресс</button>
 		<div role="status" data-reset-status></div>
 		<small data-storage>Прогресс сохраняется в этом браузере.</small>
+		<a class="verify-passport" href={url("/proverka/")}>Проверка паспорта для организатора →</a>
 	</div>
 </dialog>
 <Dispatch />
@@ -287,6 +299,14 @@ const stamps = [
 	:global(.kv-master) .save-passport {background:#193656;color:#ffdf99}
 	.save-passport:hover {filter:brightness(1.15)}
 	.save-passport:disabled {opacity:.65}
+	#passport:not([data-tier="4"]) .proof {display:none}
+	.proof {margin-top:12px;padding:8px 14px;border:1px solid #b9c9b9;border-radius:12px;color:#153e37}
+	.proof summary {font-weight:700;cursor:pointer;padding:11px 0;font-size:15px}
+	.proof input,.proof textarea {display:block;width:100%;margin-top:6px;padding:10px;font:16px monospace;border:1px solid #aebaae;border-radius:10px;background:white;color:#163f38}
+	.proof label {display:block;margin:10px 0;font-size:14px}
+	.proof button {width:100%;background:#154d43;border-radius:10px;color:white;font-weight:600}
+	.verify-passport {display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin-top:8px;font-size:14px;font-weight:600;color:#14564b;text-underline-offset:3px}
+	.verify-passport:hover {color:#093d33}
 	.reset-progress {display:block;margin:8px auto 0;color:#98251b;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 	[data-reset-status] {text-align:center;font-size:14px}
 	.pages small {display:block;margin-top:18px;color:#676459;font-size:12px;text-align:center}

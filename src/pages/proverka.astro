@@ -1,0 +1,85 @@
+---
+import MapClock from "../components/MapClock.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout title="Проверка паспорта · Кванториум СвДЖД" noindex>
+	<section class="section">
+		<div class="container">
+			<div class="glass-panel mx-auto checker">
+				<MapClock />
+				<h1 class="h3">Проверка паспорта</h1>
+				<p>Для организатора конкурса. Проверь, что на картинке указан уровень 4 из 4 и 27 печатей.</p>
+				<form>
+					<label>Код с картинки
+						<input required maxlength="24" autocomplete="off" placeholder="AB12-CD34-EF56-7890" />
+					</label>
+					<button class="btn btn-primary">Получить номер проверки</button>
+				</form>
+				<div class="request" hidden>
+					<p>Отправь этот номер автору комментария. Попроси его открыть паспорт в том же браузере, выбрать «Подтвердить для конкурса» и прислать ответ.</p>
+					<strong></strong>
+					<label>Ответ участника<textarea rows="4" maxlength="400" spellcheck="false"></textarea></label>
+					<button class="btn btn-primary" type="button">Проверить ответ</button>
+				</div>
+				<p role="status"></p>
+				<small>Проверка подтверждает доступ к паспорту в браузере. Прохождение игры сервером не проверяется. История проверок хранится на этом устройстве. Сверяй порядок комментариев и отмечай победителей отдельно.</small>
+			</div>
+		</div>
+	</section>
+</BaseLayout>
+<style>
+	.checker {max-width:640px;overflow-wrap:anywhere}
+	label,input,textarea,.checker strong {display:block;width:100%}
+	label {font-weight:700;margin:18px 0}
+	input,textarea {border:1px solid #878b83;border-radius:12px;padding:12px;margin-top:8px;font:16px monospace;background:#fffdf6;color:#163f38}
+	.checker strong {font:700 29px monospace;letter-spacing:3px}
+	.checker p {margin:16px 0}
+	[role=status]:not(:empty) {padding:14px;background:#ffeddb;color:#792514;border-radius:12px;font-weight:700}
+	[role=status].ok {background:#dff5e7;color:#124c38}
+	.checker button {max-width:100%;white-space:normal}
+</style>
+<script>
+	import {verify} from "../lib/passport-proof";
+	const box=document.querySelector<HTMLElement>(".checker")!;
+	const input=box.querySelector("input")!;
+	const panel=box.querySelector<HTMLElement>(".request")!;
+	const answer=box.querySelector("textarea")!;
+	const status=box.querySelector<HTMLElement>("[role=status]")!;
+	const check=panel.querySelector("button")!;
+	let code="",challenge="";
+	const key=()=>"kv-check-v1:"+code;
+	function clear() {status.textContent="";status.classList.remove("ok");}
+	input.oninput=()=>{clear();panel.hidden=true;answer.value="";code="";};
+	answer.oninput=clear;
+	box.querySelector("form")!.onsubmit=e=>{
+		e.preventDefault();
+		clear();
+		panel.hidden=true;
+		code=input.value.toUpperCase().replace(/[\s-]/g,"");
+		if (!/^[0-9A-F]{16}$/.test(code)) {status.textContent="Введи 16 символов кода с паспорта.";return;}
+		code=code.match(/.{4}/g)!.join("-");
+		input.value=code;
+		try {
+			const stored=localStorage.getItem(key());
+			if (stored==="done") {status.textContent="Этот паспорт уже подтверждён в этом браузере. Не засчитывай его повторно.";return;}
+			challenge=stored || String(crypto.getRandomValues(new Uint32Array(1))[0]%90000000+10000000);
+			localStorage.setItem(key(),challenge);
+			panel.querySelector("strong")!.textContent=challenge;
+			panel.hidden=false;
+		} catch {status.textContent="Разреши хранение данных сайта для проверки.";}
+	};
+	check.onclick=async()=>{
+		clear();
+		const expected=code, ticket=challenge, response=answer.value;
+		const ok=await verify(expected,ticket,response).catch(()=>false);
+		if (code!==expected || ticket!==challenge || answer.value!==response) return;
+		if (!ok) {status.textContent="Ответ не подошёл. Сверь код с картинки, номер проверки и весь ответ.";return;}
+		try {
+			if (localStorage.getItem(key())!==ticket) {status.textContent="Этот номер проверки больше не действует.";return;}
+			localStorage.setItem(key(),"done");
+			panel.hidden=true;
+			status.classList.add("ok");
+			status.textContent="Доступ подтверждён. Паспорт № "+response.trim().slice(0,6)+" · "+code+". Сверь номер с картинкой.";
+		} catch {status.textContent="Не удалось сохранить результат проверки.";}
+	};
+</script>

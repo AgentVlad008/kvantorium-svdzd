@@ -1,5 +1,5 @@
 // Take a snapshot of all three tabs, including the ones hidden on screen.
-export function downloadPassport(book: HTMLDialogElement) {
+export function downloadPassport(book: HTMLDialogElement, code:string) {
 	const entries = (selector: string) => [...book.querySelectorAll<HTMLElement>(selector)];
 	const value = (selector: string) => book.querySelector(selector)!.textContent!.trim();
 	const stamps = entries(".stamps [data-mark]");
@@ -14,7 +14,7 @@ export function downloadPassport(book: HTMLDialogElement) {
 	const teamY = 570 + Math.ceil(stamps.length / 4) * 157;
 	const routeY = teamY + 92 + Math.ceil(crew.length / 3) * 100;
 	const footerY = routeY + 80 + Math.ceil(routes.length / 2) * 50;
-	canvas.height = footerY + 120;
+	canvas.height = footerY + 205;
 	const c = canvas.getContext("2d")!;
 	function label(str: string, x: number, y: number, size: number, color = ink,
 		align: CanvasTextAlign = "left", width = 935, heading = false) {
@@ -40,7 +40,7 @@ export function downloadPassport(book: HTMLDialogElement) {
 	c.fillRect(0,0,1080,canvas.height);
 	c.fillStyle = ink;
 	c.fillRect(0,0,1080,307);
-	c.fillRect(0,footerY,1080,120);
+	c.fillRect(0,footerY,1080,205);
 	c.save();
 	for (let r=120;r<560;r+=18) ring(923,154,r,"#ffdf9917",2);
 	c.restore();
@@ -115,6 +115,8 @@ export function downloadPassport(book: HTMLDialogElement) {
 	});
 	label("Результат теста",60,footerY+70,27,gold);
 	label(value("[data-result-name]"),1020,footerY+70,30,paper,"right",665);
+	label("Код паспорта",60,footerY+151,27,gold);
+	label(code,1020,footerY+151,40,paper,"right",680);
 	const link = document.createElement("a");
 	link.download = "kvantorium-passport-" + serial + ".png";
 	link.href = canvas.toDataURL("image/png");

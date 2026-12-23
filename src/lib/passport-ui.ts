@@ -226,6 +226,7 @@ update();
 
 book.querySelector<HTMLButtonElement>(".reset-progress")!.onclick=()=>{
 	if (!window.confirm("Сбросить прогресс в этом браузере? Исчезнут печати, маршруты, результат теста, открытые поезда и рекорды. Номер паспорта и настройки останутся. Отменить сброс нельзя.")) return;
+	clearProof();
 	const ok=resetProgress();
 	update();
 	notice.textContent="";
@@ -239,10 +240,47 @@ save.onclick = async () => {
 		const { downloadPassport } = await import("./passport-png");
 		await document.fonts.ready;
 		update();
-		downloadPassport(book);
+		const {identity}=await import("./passport-proof");
+		const proof=await identity(readMark("number")!).catch(()=>null);
+		if (!proof) text("[data-save-error]","Копия без кода не подходит для конкурса. Разреши хранение данных и повтори скачивание.");
+		downloadPassport(book,proof?.code ?? "Без проверки");
 	} catch {
-		text("[data-save-error]", "Не удалось создать PNG. Попробуй скачать ещё раз.");
+		text("[data-save-error]", "Не удалось создать паспорт с кодом. Разреши хранение данных и открой сайт в обычной вкладке.");
 	} finally {
 		save.disabled = false;
+	}
+};
+
+const proofPanel=book.querySelector("details.proof")!;
+const numberField=proofPanel.querySelector("input")!;
+const output=proofPanel.querySelector("textarea")!;
+const proofStatus=proofPanel.querySelector<HTMLElement>("[role=status]")!;
+function clearProof() {
+	output.value="";
+	proofStatus.textContent="";
+	proofPanel.querySelector("div")!.hidden=true;
+}
+numberField.oninput=clearProof;
+proofPanel.querySelector<HTMLButtonElement>(".sign")!.onclick=async()=>{
+	clearProof();
+	const ticket=numberField.value;
+	if (!/^\d{8}$/.test(ticket)) {proofStatus.textContent="Введи 8 цифр от организатора.";return;}
+	try {
+		const {identity}=await import("./passport-proof");
+		const proof=await identity(readMark("number")!);
+		const response=await proof.answer(ticket);
+		if (ticket!==numberField.value || book.dataset.tier!=="4") return;
+		output.value=response;
+		proofPanel.querySelector("div")!.hidden=false;
+		proofStatus.textContent="Сверь код с картинкой — "+proof.code+". Отправь ответ организатору.";
+	} catch {proofStatus.textContent="Не удалось создать ответ. Проверь доступ к данным браузера.";}
+};
+proofPanel.querySelector<HTMLButtonElement>(".copy")!.onclick=async()=>{
+	try {
+		await navigator.clipboard.writeText(output.value);
+		proofStatus.textContent="Ответ скопирован.";
+	} catch {
+		output.select();
+		proofStatus.textContent="Скопируй выделенный ответ вручную.";
 	}
 };
