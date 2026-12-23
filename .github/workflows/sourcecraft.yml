@@ -1,0 +1,52 @@
+name: Синхронизация с SourceCraft
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sourcecraft-main
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Проверить изменения и подготовить снимок исходников
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q -b main
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin refs/heads/main
+          parent=$(git rev-parse FETCH_HEAD)
+          git update-ref refs/heads/main "$parent"
+          # Не перезаписывать ручные правки кода на GitHub.
+          current=$(git ls-tree HEAD | awk '$4 != ".github"' | git mktree)
+          if [[ "$current" != "$(git show HEAD:.github/sourcecraft-tree)" ]]; then
+            echo "::error::Код на GitHub изменён вручную. Сначала согласуйте правки с SourceCraft."
+            exit 1
+          fi
+          git fetch -q --depth=1 https://git.sourcecraft.dev/svdzd/kvantorium.git refs/heads/main
+          source=$(git rev-parse FETCH_HEAD)
+          # Содержимое SourceCraft не запускается. Автоматизация остаётся под управлением GitHub.
+          tree=$(git ls-tree "$source" | awk '$4 != ".github"' | git mktree)
+          if [[ "$tree" == "$current" ]]; then
+            echo "Код уже актуален."
+            exit 0
+          fi
+          git cat-file -e "$tree:src/pages/index.astro"
+          git cat-file -e "$tree:package.json"
+          git read-tree "$tree"
+          git read-tree --prefix=.github/ HEAD:.github
+          marker=$(echo "$tree" | git hash-object -w --stdin)
+          git update-index --add --cacheinfo "100644,$marker,.github/sourcecraft-tree"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Обновить сайт из SourceCraft ${source:0:12}"
+          echo 'changed=true' >> "$GITHUB_ENV"
+      - name: Обновить main без принудительной перезаписи
+        if: env.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
