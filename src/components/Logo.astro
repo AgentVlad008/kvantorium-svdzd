@@ -1,0 +1,87 @@
+---
+import brandWordmark from "../assets/logos/kvantorium-wordmark.svg";
+
+interface Props {
+	tone?: "dark" | "light"; // light — для тёмного подвала
+}
+
+const { tone = "dark" } = Astro.props;
+---
+
+<span class:list={["logo", `logo--${tone}`]}>
+	<span class="logo__wordmark">
+		<img src={brandWordmark.src} width={brandWordmark.width} height={brandWordmark.height} alt="Кванториум" />
+	</span>
+	<svg class="logo__note" viewBox="0 0 190 16" role="img" aria-label="Детский технопарк СвДЖД">
+		<text y="13" textLength="190" lengthAdjust="spacing">ДЕТСКИЙ ТЕХНОПАРК СВДЖД</text>
+	</svg>
+</span>
+
+<style>
+	.logo {
+		display: inline-flex;
+		flex-direction: column;
+		gap: 5px;
+		width: 11.875rem;
+		color: var(--kv-black);
+	}
+
+	.logo--light {
+		color: var(--kv-white);
+	}
+
+	.logo__wordmark {
+		display: flex;
+		align-items: center;
+		width: 100%;
+	}
+
+	.logo__wordmark img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.logo--light .logo__wordmark img {
+		filter: brightness(0) invert(1);
+	}
+
+	@media (max-width: 575.98px) {
+		.logo {
+			width: 9.375rem;
+		}
+
+	}
+
+	@media (max-width: 349px) {
+		.logo {
+			width: 8.25rem;
+			gap: 0;
+		}
+
+		.logo .logo__note {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+
+	.logo__note {
+		display: block;
+		width: 100%;
+		height: auto;
+		fill: currentColor;
+		font-size: 12px;
+		font-weight: 500;
+		letter-spacing: 0;
+		white-space: nowrap;
+		text-transform: uppercase;
+		color: var(--kv-gray-700);
+	}
+
+	.logo--light .logo__note {
+		color: var(--kv-gray-500);
+	}
+</style>

@@ -1,0 +1,83 @@
+---
+// Фирменный декор «Страны железных дорог»: плюсы, минусы, точки, спирали, зигзаги.
+// Кладётся внутрь блока с position: relative. Чисто декоративный — скрыт от экранных дикторов.
+// Координаты и ширина — в % от блока, чтобы картинка одинаково смотрелась на любом экране.
+import plus from "../assets/illustrations/decor/plus.svg";
+import dash from "../assets/illustrations/decor/dash.svg";
+import ring from "../assets/illustrations/decor/ring.svg";
+import spiralRed from "../assets/illustrations/decor/spiral-red.svg";
+import spiralBlack from "../assets/illustrations/decor/spiral-black.svg";
+import zigzagRed from "../assets/illustrations/decor/zigzag-red.svg";
+import zigzagBlack from "../assets/illustrations/decor/zigzag-black.svg";
+import loops from "../assets/illustrations/decor/loops.svg";
+import train from "../assets/illustrations/icons/train.svg";
+
+const shapes = {
+	plus,
+	dash,
+	ring,
+	"spiral-red": spiralRed,
+	"spiral-black": spiralBlack,
+	"zigzag-red": zigzagRed,
+	"zigzag-black": zigzagBlack,
+	loops,
+	train,
+};
+
+export type Doodle = {
+	shape: keyof typeof shapes | "dot" | "dot-orange";
+	top?: string;
+	left?: string;
+	right?: string;
+	bottom?: string;
+	width: string; // ширина в % от блока
+	rotate?: number;
+};
+
+interface Props {
+	items: Doodle[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="doodles" aria-hidden="true">
+	{
+		items.map(({ shape, width, rotate, ...pos }) => {
+			const style = {
+				...pos,
+				width,
+				transform: rotate ? `rotate(${rotate}deg)` : undefined,
+			};
+			if (shape === "dot" || shape === "dot-orange") {
+				return <span class:list={["doodle doodle--dot", shape === "dot-orange" && "doodle--orange"]} style={style} />;
+			}
+			const img = shapes[shape];
+			return <img class="doodle" src={img.src} width={img.width} height={img.height} alt="" loading="lazy" decoding="async" style={style} />;
+		})
+	}
+</div>
+
+<style>
+	.doodles {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	.doodle {
+		position: absolute;
+		height: auto;
+	}
+
+	.doodle--dot {
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: var(--kv-black);
+	}
+
+	/* Оранжевый — только внутри иллюстраций, здесь как раз иллюстрация */
+	.doodle--orange {
+		background: var(--kv-orange);
+	}
+</style>

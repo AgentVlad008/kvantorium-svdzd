@@ -1,0 +1,45 @@
+// Токены в виде CSS-переменных --kv-*. Ими пользуемся в компонентах Astro.
+
+:root {
+  // Цвета
+  --kv-red: #{$kv-red};
+  --kv-black: #{$kv-black};
+  --kv-white: #{$kv-white};
+  --kv-gray-50: #{$kv-gray-50};
+  --kv-gray-100: #{$kv-gray-100};
+  --kv-gray-200: #{$kv-gray-200};
+  --kv-gray-300: #{$kv-gray-300};
+  --kv-gray-500: #{$kv-gray-500};
+  --kv-gray-700: #{$kv-gray-700};
+  --kv-orange: #{$kv-orange};
+  @each $name, $value in $kv-extra {
+    --kv-extra-#{$name}: #{$value};
+  }
+
+  // Шрифты — заменить здесь (через _tokens.scss), и поменяется везде
+  --kv-font-heading: #{meta.inspect($font-heading)};
+  --kv-font-body: #{meta.inspect($font-body)};
+
+  // Отступы
+  @each $step, $value in $kv-spacers {
+    --kv-space-#{$step}: #{$value};
+  }
+  --kv-section-py: #{$section-py-mob};
+  --kv-section-head-gap: #{$section-head-gap-mob};
+
+  // Скругления
+  --kv-radius-button: #{$radius-button};
+  --kv-radius-card: #{$radius-card};
+  --kv-radius-block: #{$radius-block};
+  --kv-radius-pill: #{$radius-pill};
+
+  // Обводка
+  --kv-border: #{$border-width-base} solid #{$kv-gray-200};
+}
+
+@include media-breakpoint-up(lg) {
+  :root {
+    --kv-section-py: #{$section-py};
+    --kv-section-head-gap: #{$section-head-gap};
+  }
+}

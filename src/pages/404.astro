@@ -1,0 +1,52 @@
+---
+// Страница «не найдено». Сюда же пока ведут ссылки на ещё не готовые страницы.
+import MapClock from "../components/MapClock.astro";
+import ArrowLink from "../components/ArrowLink.astro";
+import workerWrench from "../assets/illustrations/characters/worker-wrench.svg";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { url } from "../lib/url";
+---
+
+<BaseLayout noindex title="Страница не найдена — Кванториум СвДЖД">
+	<section class="section" aria-labelledby="nf-title">
+		<div class="container">
+			<div class="row align-items-center gy-7">
+				<div class="col-12 col-lg-6">
+					<MapClock />
+					<p class="text-caption text-primary mb-4">Ошибка 404</p>
+					<h1 id="nf-title" class="mb-5">Страница не найдена</h1>
+					<p class="lead mb-7">
+						Возможно, её ещё нет — сайт только запускается. Или в адресе опечатка.
+					</p>
+			<div class="d-flex flex-wrap align-items-center gap-4">
+						<a class="btn btn-primary" href={url("/")}>На главную</a>
+				<ArrowLink href={url("/kvantumy/")}>Квантумы</ArrowLink>
+					</div>
+				</div>
+				<div class="col-12 col-lg-6">
+					<div class="nf-art">
+						<img src={workerWrench.src} width={workerWrench.width} height={workerWrench.height} alt="" />
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.nf-art {
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		aspect-ratio: 4 / 3;
+		padding-top: var(--kv-space-7);
+		border-radius: var(--kv-radius-block);
+		background: var(--kv-gray-50);
+		overflow: hidden;
+	}
+
+	.nf-art img {
+		width: auto;
+		height: 85%;
+	}
+</style>

@@ -1,0 +1,194 @@
+---
+// Карточка наставника: круглое фото, имя, квантум.
+// Настоящие ФИО и фото — только с письменного согласия.
+import { Image } from "astro:assets";
+import { mentorDetails } from "./mentorDetails";
+import type { Mentor } from "../lib/content";
+import trackWorker from "../assets/illustrations/characters/track-worker.svg";
+import conductorFlag from "../assets/illustrations/characters/conductor-flag.svg";
+import workerWrench from "../assets/illustrations/characters/worker-wrench.svg";
+import workerCrowbar from "../assets/illustrations/characters/worker-crowbar.svg";
+
+interface Props {
+	mentor: Mentor;
+	quantumTitle?: string;
+	level?: 2 | 3; // уровень заголовка: 2 на страницах-списках, 3 в секциях
+}
+
+const { mentor, quantumTitle, level = 3 } = Astro.props;
+const Heading = level === 2 ? "h2" : "h3";
+const { name, photo, order, role } = mentor.data;
+const [surname, ...given] = name.split(" ");
+const detail = mentorDetails[mentor.id];
+const subtitle = quantumTitle ?? role;
+
+// Пока нет фото — в кружке скетч-персонаж по пояс, у соседних карточек разные.
+// width — ширина персонажа в % от кружка, top — насколько опустить, x — сдвиг вбок
+const characters = [
+	{ img: trackWorker, width: 120, top: 10, x: 14 },
+	{ img: conductorFlag, width: 100, top: 12, x: 8 },
+	{ img: workerWrench, width: 104, top: 10, x: 2 },
+	{ img: workerCrowbar, width: 118, top: 10, x: -4 },
+];
+const character = characters[(order - 1 + characters.length) % characters.length];
+---
+
+<article class="mentor-card text-center">
+	{
+		photo && (detail || mentor.id === "malakhaev") ? (
+			<button type="button" data-portrait={mentor.id} class="mentor-card__photo portrait-toggle mx-auto mb-5"
+				data-surname={surname} aria-label={`Загадка · ${name}`} aria-haspopup="dialog">
+				{mentor.id === "sviridovich" ? (
+					<span class="portrait-frame"><Image src={photo} alt="" width={960} /></span>
+				) : <Image src={photo} alt="" width={384} />}
+				{detail ? (
+					<svg class="detail" viewBox="0 0 40 40" aria-hidden="true" stroke="#25212a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+						{detail.layers.map(([fill, d]) => <path fill={fill} d={d} />)}
+					</svg>
+				) : (
+				<svg viewBox="0 0 44 34" aria-hidden="true" fill="#ffca47" stroke="#492d15" stroke-width="1.8" stroke-linejoin="round">
+					<path d="M7 29 3 9 14 16 22 4 30 16 41 9 37 29Z"/>
+					<rect x="7" y="25" width="30" height="6" rx="2.5" fill="#ed9824"/>
+					<circle cx="3.5" cy="9" r="2.5"/><circle cx="22" cy="4" r="3"/><circle cx="40.5" cy="9" r="2.5"/>
+					<path d="M22 13 25 18 22 22 19 18Z" fill="#e22120" stroke-width="1.2"/>
+				</svg>
+				)}
+			</button>
+		) : photo ? (
+			<Image src={photo} alt="" width={384} class="mentor-card__photo mx-auto mb-5" />
+		) : (
+			<div class="mentor-card__photo mentor-card__drawn mx-auto mb-5" role="img" aria-label="Фото наставника — скоро">
+				<img
+					src={character.img.src}
+					width={character.img.width}
+					height={character.img.height}
+					alt=""
+					loading="lazy"
+					decoding="async"
+					style={`width: ${character.width}%; top: ${character.top}%; left: ${50 + character.x}%`}
+				/>
+			</div>
+		)
+	}
+	<Heading class="h4 mb-2">{surname} <span>{given.join(" ")}</span></Heading>
+	{subtitle && <p class="small text-body-secondary mb-0">{subtitle}</p>}
+</article>
+
+<style>
+	.mentor-card .portrait-frame {
+		background: white;
+		display: block;
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		border-radius: inherit;
+		overflow: hidden;
+	}
+	.portrait-toggle .portrait-frame :global(img) {
+		mask: url("../assets/sviridovich-mask.svg") center / 100% 100% no-repeat;
+		position: absolute;
+		width: 243%;
+		max-width: none;
+		height: auto;
+		left: -41%;
+		top: 0;
+		border-radius: 0;
+	}
+
+	.portrait-toggle {
+		position: relative;
+		padding: 0;
+		border: 0;
+		cursor: pointer;
+	}
+	.portrait-toggle :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		object-fit: cover;
+		object-position: center 8%;
+	}
+	.portrait-toggle svg {
+		position: absolute;
+		width: min(24%, 38px);
+		bottom: 93%;
+		left: 42.5%;
+		pointer-events: none;
+		opacity: 0;
+		transform: translateX(-50%) scale(.6);
+		transform-origin: bottom;
+	}
+	.portrait-toggle svg.detail {
+		width: clamp(30px, 29%, 48px);
+		left: 86%;
+		bottom: 71%;
+		filter: drop-shadow(0 2px 0 #fff) drop-shadow(0 -1px 0 #fff);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.portrait-toggle svg { transition: opacity .15s, transform .26s cubic-bezier(.2,1.6,.5,1); }
+	}
+	.portrait-toggle[data-solved] svg,
+	.portrait-toggle:focus-visible svg {
+		opacity: 1;
+		transform: translateX(-50%);
+	}
+	@media (hover: hover) {
+		.portrait-toggle:hover svg {
+			opacity: 1;
+			transform: translateX(-50%);
+		}
+	}
+
+	.mentor-card :global(.h4) {
+		font-size: clamp(1rem, 1.5vw, 1.3rem);
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.mentor-card span {
+		display: block;
+		font-weight: 500;
+		font-size: .9em;
+		margin-top: .25rem;
+		text-wrap: balance;
+	}
+	@media (max-width: 374px) {
+		.mentor-card :global(.h4) { font-size: .9rem; }
+	}
+
+	.mentor-card__photo {
+		display: block;
+		width: 100%;
+		max-width: 192px;
+		height: auto;
+		aspect-ratio: 1;
+		object-fit: cover;
+		object-position: center 8%;
+		border-radius: 50%;
+		background: var(--kv-gray-100);
+	}
+
+	/* Заглушка: серый кружок, персонаж обрезан по пояс */
+	.mentor-card__drawn {
+		position: relative;
+		overflow: hidden;
+		background: var(--kv-gray-50);
+	}
+
+	.mentor-card__drawn img {
+		position: absolute;
+		height: auto;
+		transform: translateX(-50%);
+	}
+
+	/* На серой подложке секции кружок белый, иначе он сливается */
+	:global(.section-muted) .mentor-card__drawn {
+		background: var(--kv-white);
+	}
+
+	@media (max-width: 767.98px) {
+		.mentor-card__photo {
+			max-width: 120px;
+		}
+	}
+</style>

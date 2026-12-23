@@ -1,0 +1,18 @@
+---
+// Список новостей: свежие сверху, черновики скрыты.
+import NewsGrid from "../../components/NewsGrid.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getNews } from "../../lib/content";
+
+const news = await getNews();
+---
+
+<BaseLayout title="Новости — Кванториум СвДЖД" description="Новости детского технопарка «Кванториум» Свердловской детской железной дороги.">
+	<PageHeader title="Новости" lead="Что происходит в Кванториуме" crumbs={[{ label: "Новости" }]} />
+	<section class="section section-tight" aria-label="Все новости">
+		<div class="container">
+			{news.length > 0 ? <NewsGrid items={news} level={2} featured={news.length >= 3} /> : <p class="lead text-body-secondary">Новостей пока нет — скоро появятся.</p>}
+		</div>
+	</section>
+</BaseLayout>

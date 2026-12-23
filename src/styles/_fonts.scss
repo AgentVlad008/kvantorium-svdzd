@@ -1,0 +1,9 @@
+// Подключение шрифтов. Шрифты ВРЕМЕННЫЕ.
+// Когда будут фирменные (RussianRail G Pro Extended, FSRailway), меняем
+// подключение здесь и названия в $font-heading / $font-body в _tokens.scss.
+// Шрифты лежат локально (npm @fontsource), никаких Google Fonts.
+
+@import "@fontsource/unbounded/700.css";
+@import "@fontsource/golos-text/400.css";
+@import "@fontsource/golos-text/500.css";
+@import "@fontsource/golos-text/700.css";

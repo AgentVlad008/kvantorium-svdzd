@@ -1,0 +1,119 @@
+---
+import type { Quantum } from "../lib/content";
+import { url } from "../lib/url";
+import { getIcon } from "../lib/icons";
+import { questions, projects } from "../lib/quantum-quiz";
+import wordmark from "../assets/logos/kvantorium-wordmark.svg";
+interface Props { items: Quantum[] }
+const routes = Object.keys(projects).map(id => {
+	const {data} = Astro.props.items.find(item => item.id === id)!;
+	return {id, title:data.title, icon:getIcon(data.icon).src, href:url(`/kvantumy/${id}/`), number:String(data.order).padStart(2,"0")};
+});
+const train = getIcon("locomotive-overhead");
+---
+<div class="quiz-intro glass-panel" hidden>
+	<button class="mini-line" type="button" data-secret="depot" aria-label="Миниатюрный поезд" aria-haspopup="dialog"><img src={train.src} alt="" width="82" /></button>
+	<div>
+		<h2 class="h4 mb-2">Какой квантум тебе подходит?</h2>
+		<p class="mb-0">Ответь на шесть вопросов и получи билет с идеей первого проекта.</p>
+	</div>
+	<button type="button" class="btn btn-primary" aria-haspopup="dialog" data-start>Пройти тест <span aria-hidden="true">→</span></button>
+</div>
+<dialog id="quantum-quiz" aria-labelledby="quiz-title" data-routes={JSON.stringify(routes)} data-wordmark={wordmark.src}>
+	<div class="quiz-body">
+		<div class="quiz-nav">
+			<strong data-counter></strong>
+			<button type="button" data-close aria-label="Закрыть тест">×</button>
+		</div>
+		<div class="rail" aria-hidden="true">
+			{Array.from({length:questions.length+1},()=> <i />)}
+			<img src={train.src} alt="" width="46" />
+		</div>
+		<h2 class="h4" id="quiz-title" tabindex="-1"></h2>
+		<div data-answers></div>
+		<div data-result hidden>
+			<img data-pass alt="" width="1080" height="840" />
+			<div class="actions">
+				<a class="btn btn-primary" data-save>Скачать билет</a>
+				<a class="more" data-more>О квантуме →</a>
+			</div>
+			<small data-hint>PNG · 1080 × 840<span> · Можно сохранить долгим нажатием на билет.</span></small>
+		</div>
+		<div class="quiz-foot">
+			<button type="button" data-back>← Назад</button>
+			<button type="button" data-restart hidden>Пройти заново</button>
+		</div>
+	</div>
+</dialog>
+<script src="../lib/quiz-dialog.ts"></script>
+<style>
+	.quiz-intro {
+		margin-top:var(--kv-space-5); display:flex; align-items:center; gap:clamp(18px,3vw,44px);
+		padding:clamp(20px,3vw,36px);
+	}
+	.quiz-intro p {color:var(--kv-gray-700,#544e4c)}
+	.quiz-intro [data-start] {margin-left:auto; flex-shrink:0;}
+	.quiz-intro [data-start] span {margin-left:12px}
+	.mini-line,.rail {position:relative; display:flex; align-items:center; justify-content:space-between; height:36px;}
+	.mini-line {background:none;border:0;padding:0;min-height:44px;width:14%; min-width:110px; justify-content:center; transform:rotate(-9deg)}
+	.mini-line::before,.rail::before {
+		content:"";position:absolute;inset:auto 0;height:10px;border-block:2px solid #bf9198;
+		background:repeating-linear-gradient(90deg,transparent 0 8px,#cda5aa 8px 10px);
+	}
+	.mini-line img {position:relative}
+	dialog {
+		margin:auto; border:1px solid white; color:#231f20; background:#fffdf7;
+		width:min(610px,94vw);padding:0;border-radius:24px;max-height:92vh;max-height:92dvh;
+		box-shadow:0 16px 70px #241b1738;overscroll-behavior:contain;
+	}
+	dialog::backdrop {background:#231f207d}
+	:global(html:has(#quantum-quiz[open])) {overflow:hidden}
+	.quiz-body {padding:clamp(16px,4vw,32px);padding-top:14px}
+	.quiz-nav,.quiz-foot,.actions {display:flex;align-items:center;justify-content:space-between;gap:12px}
+	.quiz-nav strong {font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#9f1721}
+	dialog button {background:none;color:inherit;border:none;padding:0;min-height:44px;font-weight:600}
+	[data-close] {width:44px;border-radius:50%;background:#f1eee7;font:28px Arial}
+	.rail {margin:10px 19px 18px}
+	.rail i {width:14px;height:14px;background:#fffdf7;border:2px solid #bd9199;border-radius:50%;z-index:1}
+	.rail i.done {background:#c81921;border-color:#c81921}
+	.rail img {position:absolute;left:calc(7px + (100% - 14px)*var(--progress,0));transform:translateX(-50%);z-index:2}
+	@media (prefers-reduced-motion:no-preference) {
+		:global(html:not(.kv-eco)) .rail img {transition:left .38s ease-in-out}
+	}
+	#quiz-title {margin:0 0 20px;line-height:1.35;outline:none;font-size:clamp(18px,3vw,24px)}
+	[data-answers] {display:grid;gap:10px}
+	[data-answers] :global(button) {
+		display:flex;align-items:center;gap:14px;border:1px solid #dedbd3;border-radius:15px;
+		text-align:left;padding:13px 16px;background:#fff;color:inherit;min-height:60px;
+		font:inherit;line-height:1.35;font-weight:500;
+	}
+	[data-answers] :global(img) {flex:0 0 32px;object-fit:contain}
+	[data-answers] :global(button[aria-pressed=true]) {background:#ffede8;border-color:#d71920}
+	@media (hover:hover) { [data-answers] :global(button:hover) {background:#fff3ee;border-color:#d71920} }
+	.quiz-foot {margin-top:12px}
+	[data-back]:disabled {visibility:hidden}
+	[data-pass] {display:block;width:100%;height:auto;border-radius:16px}
+	.actions {margin-block:18px 12px;flex-wrap:wrap}
+	.more {font-weight:700;color:#bc151d;text-decoration:none}
+	small {display:block;color:#625e58;line-height:1.4}
+	@media (pointer:fine) { [data-hint] span {display:none} }
+	@media (max-height:720px) {
+		.quiz-body {padding:10px 16px}
+		.rail {margin-block:2px 8px}
+		#quiz-title {font-size:17px;margin-bottom:12px}
+		.quiz-foot {margin-top:4px}
+		.actions {margin-block:10px;gap:8px}
+		[data-hint] span {display:none}
+		[data-pass] {max-width:44vh;margin-inline:auto}
+	}
+	@media(max-width:767px){
+		.quiz-intro {flex-direction:column;align-items:start}
+		.quiz-intro [data-start] {width:100%;margin:0}
+		.mini-line {width:100%;transform:none;justify-content:center}
+		[data-answers] :global(button) {padding:10px;gap:10px;font-size:15px}
+		.actions {flex-direction:column}
+		.actions .btn {width:100%}
+		[data-hint] {text-align:center}
+		.quiz-foot {font-size:14px}
+	}
+</style>

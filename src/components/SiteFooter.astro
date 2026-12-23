@@ -1,0 +1,166 @@
+---
+// Подвал (тёмный): логотипы, меню, служебные ссылки, ©.
+import Ticket from "./home/Ticket.astro";
+import Logo from "./Logo.astro";
+import RzdLogo from "./RzdLogo.astro";
+import mark from "../assets/logos/kvantorium-mark.svg";
+import { city, streetAddress, vkHref } from "../data/contacts";
+import { enrollHref, footerLinks, mainNav } from "../data/navigation";
+import { url } from "../lib/url";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+	<div class="container">
+		<div class="row gy-7">
+			<div class="col-12 col-lg-5">
+				<div class="d-flex align-items-center gap-4 mb-5">
+					<a class="site-footer__brand" href={url("/")}>
+						<img class="site-footer__mark" src={mark.src} width={mark.width} height={mark.height} alt="" />
+						<Logo tone="light" />
+					</a>
+					<RzdLogo size={48} />
+				</div>
+				<p class="small mb-0">
+					{city},<br />{streetAddress}
+				</p>
+				<button type="button" hidden data-passport aria-haspopup="dialog" aria-controls="passport" class="preferences-link">Паспорт путешественника</button><br/>
+				<button type="button" hidden data-preferences aria-haspopup="dialog" aria-controls="preferences" class="preferences-link">Настройки сайта</button>
+			</div>
+
+			<nav class="col-12 col-md-4 col-lg-2" aria-label="Разделы сайта">
+				<ul class="list-unstyled mb-0">
+					{
+						mainNav.map((item) => (
+							<li>
+								<a href={item.href}>{item.label}</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+
+			<nav class="col-12 col-md-8 col-lg-5" aria-label="Полезные ссылки">
+				<ul class="site-footer__route list-unstyled mb-0">
+					{
+						[
+							{ label: "Как записаться", href: enrollHref },
+							{ label: "Дополнительные занятия", href: url("/kvantumy/#dopolnitelnye-zanyatiya") },
+							{ label: "Кванториум ВКонтакте", href: vkHref },
+							...footerLinks,
+						].map((item) => (
+							<li>
+								<a href={item.href}>{item.label}</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</div>
+
+		<div class="site-footer__copy small">
+			<p class="mb-1">На сайте спрятано много пасхалок<button class="smile" type="button" data-ticket disabled aria-haspopup="dialog" aria-controls="route-ticket" aria-label="Открыть секретный билет">☺</button></p>
+			<p class="mb-0">
+			© 2018–{year} Детский технопарк «Кванториум» Свердловской детской железной дороги
+			</p>
+			<p class="mt-2 mb-0">made by <strong>SLS Studio</strong></p>
+		</div>
+	</div>
+</footer>
+<Ticket />
+
+
+<style>
+	.preferences-link {
+		color: inherit;
+		background: transparent;
+		padding: 0;
+		border: 0;
+		min-height: 44px;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+
+	.site-footer {
+		padding-block: var(--kv-space-7);
+		background: var(--kv-black);
+		color: var(--kv-white);
+	}
+
+	@media (min-width: 992px) {
+		.site-footer {
+			padding-block: var(--kv-space-8);
+		}
+	}
+
+	.site-footer a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--kv-white);
+	}
+
+	.site-footer a:hover {
+		color: var(--kv-white);
+		text-decoration: underline;
+	}
+
+	.site-footer__brand {
+		gap: var(--kv-space-2);
+	}
+
+	.site-footer__mark {
+		flex: none;
+		width: 32px;
+		height: 32px;
+	}
+
+	.site-footer :focus-visible {
+		outline-color: var(--kv-white);
+	}
+
+	.site-footer__route li {
+		position: relative;
+		padding-inline-start: 1.5rem;
+		background: linear-gradient(#acbfae, #acbfae) 4px center / 1px 100% no-repeat;
+	}
+
+	.site-footer__route li:first-child { background-position-y: bottom; background-size: 1px 50%; }
+	.site-footer__route li:last-child { background-position-y: top; background-size: 1px 50%; }
+
+	.site-footer__route li::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: calc(50% - 4.5px);
+		width: 9px;
+		height: 9px;
+		border: 2px solid #bfdbc5;
+		border-radius: 50%;
+		background: var(--kv-black);
+	}
+
+	.site-footer__route li:has(a:is(:hover, :focus-visible))::before {
+		background: #bfdbc5;
+	}
+
+	.smile {
+		position: relative;
+		border: 0;
+		padding: 0;
+		margin-left: .35rem;
+		background: transparent;
+		color: #bfdbc5;
+		font: 1.25rem/1 system-ui;
+		vertical-align: middle;
+	}
+	.smile::after { content: ""; position: absolute; inset: -12px; }
+	.smile:is(:hover,:focus-visible,:active) { color:#53e990; }
+	.site-footer__copy {
+		margin-top: var(--kv-space-7);
+		padding-top: var(--kv-space-5);
+		border-top: 1px solid var(--kv-gray-700);
+		color: var(--kv-gray-500);
+	}
+</style>

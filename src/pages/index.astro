@@ -1,0 +1,27 @@
+---
+// Главная: блоки по порядку из CLAUDE.md. Шапка и подвал — в BaseLayout.
+import About from "../components/home/About.astro";
+import Contacts from "../components/home/Contacts.astro";
+import MapQuest from "../components/home/MapQuest.astro";
+import Hero from "../components/home/Hero.astro";
+import Mentors from "../components/home/Mentors.astro";
+import News from "../components/home/News.astro";
+import Quantums from "../components/home/Quantums.astro";
+import Steps from "../components/home/Steps.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+	title="Кванториум СвДЖД — детский технопарк в Екатеринбурге"
+	description="Кванториум СвДЖД в Екатеринбурге — детский технопарк на Яламова, 4. Выберите одно из 8 направлений, узнайте расписание занятий и условия записи."
+	homeEffects
+>
+	<Hero />
+	<Quantums />
+	<About />
+	<News />
+	<Mentors />
+	<Steps />
+	<Contacts />
+	<MapQuest />
+</BaseLayout>

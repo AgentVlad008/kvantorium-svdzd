@@ -1,0 +1,11 @@
+---
+// Контакты: тот же блок, что на главной.
+import Contacts from "../components/home/Contacts.astro";
+import PageHeader from "../components/PageHeader.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Кванториум СвДЖД в Екатеринбурге — контакты и проезд" description="Как добраться до Кванториума СвДЖД в Екатеринбурге на ул. Яламова, 4. Карта проезда, телефон, электронная почта и группа технопарка во ВКонтакте.">
+	<PageHeader title="Контакты" crumbs={[{ label: "Контакты" }]} />
+	<Contacts standalone />
+</BaseLayout>

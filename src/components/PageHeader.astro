@@ -1,0 +1,113 @@
+---
+// Заголовок внутренней страницы: хлебные крошки, H1, подзаголовок.
+// Слоты: "before" — над H1 (например, иконка), по умолчанию — под H1 (метка, дата).
+import MapClock from "./MapClock.astro";
+import { url } from "../lib/url";
+
+interface Crumb {
+	label: string;
+	href?: string; // у последней (текущей) страницы ссылки нет
+}
+
+interface Props {
+	title: string;
+	lead?: string;
+	crumbs: Crumb[];
+}
+
+const { title, lead, crumbs } = Astro.props;
+const all: Crumb[] = [{ label: "Главная", href: url("/") }, ...crumbs];
+---
+
+<div class="page-header">
+	<div class="container">
+		<div class="page-tools">
+			<nav aria-label="Хлебные крошки">
+				<ol class="breadcrumb small">
+					{
+						all.map((crumb) =>
+							crumb.href ? (
+								<li class="breadcrumb-item">
+									<a href={crumb.href}>{crumb.label}</a>
+								</li>
+							) : (
+								<li class="breadcrumb-item active" aria-current="page">
+									{crumb.label}
+								</li>
+							),
+						)
+					}
+				</ol>
+			</nav>
+			<MapClock />
+		</div>
+		<slot name="before" />
+		<h1 class="page-header__title">{title}</h1>
+		{lead && <p class="lead text-body-secondary mt-4 mb-0">{lead}</p>}
+		<slot />
+	</div>
+</div>
+
+<style>
+	.page-header {
+		padding-top: var(--kv-space-7);
+		padding-bottom: var(--kv-section-head-gap);
+	}
+
+	@media (min-width: 992px) {
+		.page-header {
+			padding-top: var(--kv-space-8);
+		}
+	}
+
+	.page-tools {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px 24px;
+		margin-bottom: var(--kv-space-5);
+	}
+	.page-tools nav { min-width: 0; flex: 1 1 320px; }
+	.breadcrumb {
+		margin: 0;
+	}
+
+	.breadcrumb a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--kv-gray-700);
+	}
+
+	.breadcrumb a:hover {
+		color: var(--kv-red);
+	}
+
+	.breadcrumb-item {
+		display: flex;
+		align-items: center;
+	}
+
+	/* Текущая страница — в одну строку с многоточием (длинные заголовки новостей) */
+	.breadcrumb-item.active {
+		display: block;
+		flex: 1 1 0;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		line-height: 44px;
+		color: var(--kv-black);
+	}
+
+	.page-header__title {
+		max-width: 20em;
+		margin-bottom: 0;
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
+
+	.page-header .lead {
+		max-width: 65ch;
+	}
+</style>

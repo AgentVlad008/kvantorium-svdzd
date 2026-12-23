@@ -1,0 +1,27 @@
+{
+  "name": "site",
+  "type": "module",
+  "version": "0.8.0-beta",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "deploy": "sh scripts/deploy.sh"
+  },
+  "dependencies": {
+    "@fontsource/golos-text": "^5.3.0",
+    "@fontsource/unbounded": "^5.3.0",
+    "astro": "^7.4.2",
+    "bootstrap": "^5.3.8",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "lighthouse": "^13.5.0",
+    "sass": "^1.106.0",
+    "svgo": "^4.1.0"
+  }
+}

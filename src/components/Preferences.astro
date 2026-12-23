@@ -1,0 +1,274 @@
+---
+import { version } from "../../package.json";
+const [release, stage] = version.split("-");
+const displayVersion = release.replace(/^(\d+\.\d+)\.0$/, "$1");
+const options = [
+	["large", "Крупный текст", "Увеличить основной текст и описания"],
+	["contrast", "Высокий контраст", "Чёткий текст и непрозрачные карточки"],
+	["still", "Скрыть поезда", "Оставить рельсы без движущихся составов"],
+	["plain", "Убрать карту", "Скрыть острова, рельсы и поезда"],
+];
+---
+<dialog id="preferences" aria-labelledby="prefs-title">
+	<form method="dialog">
+		<div class="prefs-bar">
+			<div>
+				<h2 id="prefs-title">Настройки сайта</h2>
+				<small class="version">Версия сайта {displayVersion} {stage === "beta" && <span class="beta">Бета</span>}</small>
+			</div>
+			<button class="dismiss" aria-label="Закрыть" autofocus>×</button>
+		</div>
+		<label>
+			<span><strong>Цветной режим</strong><small>Фон меняется по времени суток и сезону</small></span>
+			<input type="checkbox" role="switch" name="colorful" aria-label="Цветной режим" />
+		</label>
+		<div data-map-options hidden>
+		<label>
+			<strong>Время суток</strong>
+			<select name="daylight" data-map-mode>
+				<option value="auto">Автоматически</option>
+				<option value="dawn">Утро</option>
+				<option value="day">День</option>
+				<option value="dusk">Вечер</option>
+				<option value="night">Ночь</option>
+				<option value="off">Выключено</option>
+			</select>
+		</label>
+		<label>
+			<strong>Сезон</strong>
+			<select name="seasons" data-map-mode>
+				<option value="auto">Автоматически</option>
+				<option value="winter">Зима</option>
+				<option value="spring">Весна</option>
+				<option value="summer">Лето</option>
+				<option value="autumn">Осень</option>
+				<option value="off">Выключено</option>
+			</select>
+		</label>
+		<small class="map-info">Екатеринбург · <span data-map-clock></span></small>
+		</div>
+		<label class="quality">
+			<strong>Качество графики</strong>
+			<select name="quality" aria-label="Качество графики" aria-describedby="quality-info">
+				<option value="auto">Авто</option>
+				<option value="high">Высокое</option>
+				<option value="eco">Экономия энергии</option>
+			</select>
+			<small id="quality-info" aria-live="polite"></small>
+		</label>
+		{options.map(([key, title, hint]) => (
+			<label>
+				<span><strong>{title}</strong><small>{hint}</small></span>
+				<input type="checkbox" role="switch" name={key} aria-label={title}/>
+			</label>
+		))}
+		<p data-status aria-live="polite">Настройки сохраняются в этом браузере.</p>
+		<div class="prefs-bar">
+			<button type="button" class="restore">Сбросить</button>
+			<button class="btn btn-primary">Готово</button>
+		</div>
+	</form>
+</dialog>
+<script>
+	const dialog = document.querySelector<HTMLDialogElement>("#preferences")!;
+	const root = document.documentElement;
+	const toggles = Array.from(dialog.querySelectorAll("input"));
+
+	const modes = dialog.querySelectorAll<HTMLSelectElement>("[data-map-mode]");
+	const colorful = dialog.querySelector<HTMLInputElement>('[name="colorful"]');
+	const mapOptions = dialog.querySelector<HTMLElement>("[data-map-options]")!;
+	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+	const still = dialog.querySelector<HTMLInputElement>('[name="still"]')!;
+	const note = dialog.querySelector("[data-status]")!;
+	const quality = dialog.querySelector<HTMLSelectElement>('[name="quality"]')!;
+	const qualityInfo = dialog.querySelector<HTMLElement>("#quality-info")!;
+	function refreshQuality() {
+		quality.value = root.dataset.quality || "auto";
+		const eco = root.classList.contains("kv-eco");
+		qualityInfo.textContent = quality.value === "auto"
+			? (eco ? "Сейчас включена экономия энергии." : "Сейчас выбрано высокое качество.")
+			: (eco ? "Меньше нагрузки за счёт упрощённого стекла." : "Матовое стекло с размытием фона.");
+	}
+	window.addEventListener("kv-quality", refreshQuality);
+	function refresh() {
+		refreshQuality();
+		for (const input of toggles) input.checked = root.classList.contains("kv-" + input.name);
+		if (colorful) {
+			colorful.disabled = root.classList.contains("kv-plain");
+			mapOptions.hidden = !colorful.checked || colorful.disabled;
+		}
+		for (const mode of modes) {
+			mode.disabled = root.classList.contains("kv-plain");
+			mode.value = root.dataset[mode.name] || "auto";
+		}
+		still.disabled = root.classList.contains("kv-plain") || reduced.matches;
+		if (still.disabled) still.checked = true;
+		still.parentElement!.querySelector("small")!.textContent = reduced.matches
+			? "В системе включено уменьшение движения"
+			: still.disabled ? "Поезда скрыты вместе с картой" : "Оставить рельсы без движущихся составов";
+	}
+	function update(reset = false) {
+		root.dataset.quality = reset ? "auto" : quality.value;
+		const values: Record<string, boolean | string> = { quality: root.dataset.quality };
+		for (const mode of modes) {
+			const choice = reset ? "auto" : mode.value;
+			const key = mode.name === "daylight" ? "homeLight" : "homeSeason";
+			values[key] = choice === "off" ? false : choice;
+			if (choice === "auto") delete root.dataset[mode.name];
+			else root.dataset[mode.name] = choice;
+		}
+		for (const input of toggles) {
+			const cls = "kv-" + input.name;
+			values[input.name] = reset ? input.defaultChecked : (input.disabled ? root.classList.contains(cls) : input.checked);
+			root.classList.toggle(cls, !!values[input.name]);
+		}
+		try {
+			if (reset) localStorage.removeItem("kv-display-v1");
+			else localStorage.setItem("kv-display-v1", JSON.stringify(values));
+			note.textContent = reset ? "Восстановлены стандартные настройки." : "Настройки сохранены в этом браузере.";
+		} catch {
+			note.textContent = "Браузер отключил сохранение. Изменения действуют до перезагрузки.";
+		}
+		window.dispatchEvent(new Event("kv-display"));
+		refresh();
+	}
+	for (const open of document.querySelectorAll<HTMLButtonElement>("[data-preferences]")) {
+		open.hidden = false;
+		open.onclick = () => { refresh(); dialog.showModal(); };
+	}
+	dialog.onchange = () => update();
+	dialog.querySelector<HTMLButtonElement>(".restore")!.onclick = () => update(true);
+	dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+	reduced.addEventListener("change", refresh);
+</script>
+<style>
+	dialog {
+		width: min(460px, 94vw);
+		max-height: 92dvh;
+		margin: auto;
+		border: 1px solid #fff;
+		border-radius: 24px;
+		background: #fffdf7;
+		color: #231f20;
+		padding: 0;
+		box-shadow: 0 16px 70px #241b172e;
+	}
+	.quality { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; }
+	.quality select { width: 100%; }
+	.quality small { grid-column: 1 / -1; }
+	@media (max-width: 440px) {
+		.quality { grid-template-columns: 1fr; }
+	}
+	.map-info { margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+	.map-info:has([hidden]) { display: none; }
+	@media (max-width: 370px) {
+		select { width: 62%; padding-inline: 4px; }
+	}
+	.beta {
+		display: inline-block;
+		margin-left: 4px;
+		padding: 2px 7px;
+		border-radius: 6px;
+		background: #ffe4e2;
+		color: #aa111b;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: .04em;
+		text-transform: uppercase;
+	}
+	.version { font-variant-numeric: tabular-nums; font-size: 13px; }
+	select {
+		font: inherit;
+		font-size: 16px;
+		border-radius: 12px;
+		border: 1px solid #897f7855;
+		background: #f2eee8;
+		color: inherit;
+		min-height: 44px;
+		padding-inline: 10px;
+		width: min(52%, 184px);
+	}
+
+
+
+
+	dialog::backdrop { background: #201b1d66; backdrop-filter: blur(6px); }
+	form { padding: clamp(16px, 4vw, 28px); }
+	h2 { font-size: clamp(17px, 4vw, 22px); margin: 0; }
+	.prefs-bar, label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+	.prefs-bar:first-child { margin-bottom: 12px; }
+	.dismiss, .restore { color: inherit; background: none; border: 0; padding: 0; min-height: 44px; }
+	.dismiss { width: 44px; border-radius: 50%; background: #f2eee8; font: 28px/1 Arial; }
+	.restore { font-weight: 600; }
+	label { cursor: pointer; border-top: 1px solid #231f201c; padding: 12px 0; }
+	small, p { display: block; font-size: 14px; line-height: 1.4; color: #595454; margin-top: 3px; }
+	p { margin-bottom: 20px; }
+	input { appearance: none; flex: 0 0 46px; height: 26px; border-radius: 20px; background: #776f70; cursor: pointer; }
+	input::after { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; margin: 3px; background: white; }
+	input:checked { background: #d71920; }
+	input:checked::after { transform: translateX(20px); }
+	input:disabled { opacity: .55; cursor: default; }
+	@media (max-height: 940px) {
+		label { padding-block: 7px; }
+		p { margin-bottom: 12px; }
+	}
+	@media (forced-colors: active) { input { appearance: auto; } input::after { display:none; } }
+</style>
+<style is:global>
+	.kv-eco dialog::backdrop { backdrop-filter: none; }
+	html:has(#preferences[open]) { overflow: hidden; }
+	.kv-plain :is(.terrain, .rail-engines, .page-rail, [data-pin]) { visibility: hidden; }
+	.kv-large main :is(p, .prose li, td, th) {
+		font-size: 1.2rem;
+		line-height: 1.55;
+		overflow-wrap: anywhere;
+	}
+	.kv-large main :is(p.lead, .hero p:not(.text-caption)) { font-size: 1.4rem; }
+	.kv-contrast .site-theme, .kv-contrast .site-theme .site-header--glass {
+		--kv-surface: white;
+		--kv-surface-border: #595454;
+		--kv-surface-filter: none;
+		--glass-fill: white;
+		--glass-filter: none;
+		--kv-gray-700: #181516;
+		--bs-secondary-color: #181516;
+	}
+	.kv-contrast .site-theme { background: white; color: #111; }
+	.kv-contrast main :is(.terrain, .rail-engines, .page-rail) { opacity: .3; }
+	.kv-contrast .site-footer { color: white; --kv-gray-500: white; }
+</style>
+
+<style is:global>
+	.kv-night:not(.kv-contrast) .site-theme {
+		background: radial-gradient(ellipse 62% 600px at 82% 320px, var(--night-glow, #143e70), transparent 85%),
+			linear-gradient(#06132f, #0a214a 850px, #071937 1700px, #06132d);
+		--kv-surface: linear-gradient(135deg, #f8fbffed, #e1edffdb);
+		--kv-surface-border: #ffffffa6;
+	}
+	.kv-night:not(.kv-contrast) .site-theme .site-header--glass { --glass-fill: #f5f8fff0; }
+	.kv-night .site-theme main .step:not(.step--first) .step__number { background: #e1edff; }
+	.kv-night:not(.kv-contrast) .site-theme main {
+		color: #f8fbff;
+		--bs-body-color: #f8fbff;
+		--bs-heading-color: #f8fbff;
+		--bs-secondary-color: #dae6fa;
+		--kv-black: #f8fbff;
+		--kv-gray-700: #dae6fa;
+		--kv-red: #ff968e;
+		--bs-link-color-rgb: 255, 158, 151;
+	}
+	.kv-night .site-theme main :is(.card, .mentor-card, .glass-panel, .step__number, #group-search) {
+		color: #171e2e;
+		--bs-body-color: #171e2e;
+		--bs-heading-color: #171e2e;
+		--bs-secondary-color: #39465c;
+		--kv-black: #171e2e;
+		--kv-gray-700: #39465c;
+		--kv-red: #be121c;
+		--bs-link-color-rgb: 190, 18, 28;
+	}
+	@media (prefers-reduced-transparency: reduce) {
+		.kv-night:not(.kv-contrast) .site-theme { --kv-surface: #f4f8ff; }
+		.kv-night:not(.kv-contrast) .site-theme .site-header--glass { --glass-fill: #f4f8ff; }
+	}
+</style>

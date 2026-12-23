@@ -1,0 +1,69 @@
+---
+// Контакты: адрес и интерактивная карта.
+// standalone — блок на отдельной странице /kontakty/: без H2 и без подложки.
+import ArrowLink from "../ArrowLink.astro";
+import { city, email, mapEmbedHref, phone, phoneHref, streetAddress, vkHref } from "../../data/contacts";
+
+interface Props {
+	standalone?: boolean;
+}
+
+const { standalone = false } = Astro.props;
+
+---
+
+<section
+	id={standalone ? undefined : "kontakty"}
+	tabindex={standalone ? undefined : -1}
+	class:list={["section", standalone ? "section-tight" : "section-muted"]}
+	aria-labelledby={standalone ? undefined : "contacts-title"}
+	aria-label={standalone ? "Контакты" : undefined}
+>
+	<div class="container">
+		<div class="row gy-7">
+			<div class="col-12 col-lg-5">
+				{!standalone && <h2 id="contacts-title" class="contacts__title">Контакты</h2>}
+				<dl class="mb-0">
+					<dt class="text-caption text-body-secondary mb-1">Адрес</dt>
+					<dd class="lead mb-0">{city}, {streetAddress}</dd>
+					<dt class="text-caption text-body-secondary mt-5 mb-1">Телефон</dt>
+					<dd class="lead mb-0"><a href={phoneHref}>{phone}</a></dd>
+					<dt class="text-caption text-body-secondary mt-5 mb-1">Электронная почта</dt>
+					<dd class="lead mb-0 text-break"><a href={`mailto:${email}`}>{email}</a></dd>
+					<dt class="text-caption text-body-secondary mt-5 mb-1">Соцсети</dt>
+					<dd class="mb-0"><ArrowLink href={vkHref}>Кванториум ВКонтакте</ArrowLink></dd>
+				</dl>
+			</div>
+			<div class="col-12 col-lg-7">
+				<div class="contacts__map">
+					<iframe
+						src={mapEmbedHref}
+						title={`Яндекс Карта. Кванториум, ${city}, ${streetAddress}`}
+						loading="lazy"
+						allowfullscreen
+					></iframe>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	.contacts__title {
+		margin-bottom: var(--kv-section-head-gap);
+	}
+
+	.contacts__map {
+		overflow: hidden;
+		border: var(--kv-border);
+		border-radius: var(--kv-radius-block);
+		background: var(--kv-gray-50);
+	}
+
+	.contacts__map iframe {
+		display: block;
+		width: 100%;
+		height: clamp(280px, 30vw, 360px);
+		border: 0;
+	}
+</style>

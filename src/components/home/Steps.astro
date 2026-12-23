@@ -1,0 +1,129 @@
+---
+// Как попасть в Кванториум: три шага и ссылка на анонсы набора.
+// Сюда ведёт кнопка «Записаться» из шапки (id="kak-popast").
+// Шаги — клетки «игрового поля» из брендбука, соединённые пунктирным маршрутом.
+import SectionHeader from "../SectionHeader.astro";
+import { vkHref } from "../../data/contacts";
+import { steps } from "../../data/home";
+---
+
+<section id="kak-popast" class="section" aria-labelledby="steps-title" tabindex="-1">
+	<div class="container">
+		<SectionHeader id="steps-title" title={"Как попасть в Кванториум"} />
+		<ol class="row gy-7 list-unstyled mb-0 steps">
+			{
+				steps.map((step, i) => (
+					<li class:list={["col-12 col-lg-4 step", i === 0 && "step--first"]}>
+						<button type="button" class="step__number h3" aria-label={`Шаг ${i+1}`}>
+							{i + 1}
+						</button>
+						<div>
+							<h3 class="h4 mb-2">{step.title}</h3>
+							<p class="text-body-secondary mb-0">{step.text}</p>
+						</div>
+					</li>
+				))
+			}
+		</ol>
+		<a class="btn btn-primary mt-7" href={vkHref}>Анонсы во ВКонтакте</a>
+	</div>
+</section>
+
+<script>
+	import { record } from "../../lib/passport";
+	const steps = document.querySelector(".steps")!;
+	let sequence = "";
+	let reset = 0;
+	steps.querySelectorAll(".step__number").forEach((button, index) => {
+		button.addEventListener("click", () => {
+			sequence = (sequence + (index + 1)).slice(-3);
+			const expected = sequence.endsWith("12") ? 1 : sequence.endsWith("1") ? 0 : -1;
+			steps.querySelectorAll(".step__number").forEach((node,i)=>node.classList.toggle("hint", i===expected+1 && expected>=0));
+			if (sequence !== "123") return;
+			sequence = "";
+			steps.classList.add("go");
+			record("signal");
+			clearTimeout(reset);
+			reset = window.setTimeout(() => steps.classList.remove("go"), 3600);
+		});
+	});
+</script>
+
+<style>
+	.step__number { padding: 0; }
+	.step__number.hint, .step__number:hover { outline: 2px dashed #477154; outline-offset: 4px; }
+	.go .step__number { background: #293631; border-color: #293631; color: transparent; position: relative; }
+	.go .step__number::before {
+		content: "";
+		position: absolute;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		background: var(--lamp);
+		box-shadow: 0 0 10px var(--lamp);
+	}
+	.step:nth-child(1) { --lamp: #ff504b; }
+	.step:nth-child(2) { --lamp: #ffc24a; }
+	.step:nth-child(3) { --lamp: #55e590; }
+	@media (prefers-reduced-motion: no-preference) {
+		.go .step__number::before { animation: lamp-on .3s backwards; }
+		.go .step:nth-child(2) .step__number::before { animation-delay: .4s; }
+		.go .step:nth-child(3) .step__number::before { animation-delay: .8s; }
+		@keyframes lamp-on { from { opacity: .12; } }
+	}
+
+	/* Телефон: клетка слева, текст справа, маршрут идёт вниз */
+	.step {
+		position: relative;
+		display: grid;
+		grid-template-columns: 64px 1fr;
+		column-gap: var(--kv-space-5);
+		align-items: start;
+	}
+
+	.step__number {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 64px;
+		height: 64px;
+		margin: 0;
+		border: var(--kv-border);
+		border-radius: var(--kv-radius-card);
+		background: var(--kv-white);
+		color: var(--kv-black);
+	}
+
+	/* Первая клетка — красная: «ты здесь» */
+	.step--first .step__number {
+		border-color: var(--kv-red);
+		background: var(--kv-red);
+		color: var(--kv-white);
+	}
+
+	.step:not(:last-child)::after {
+		content: "";
+		position: absolute;
+		top: calc(64px + var(--kv-space-2));
+		bottom: calc(var(--bs-gutter-y) * -1 + var(--kv-space-2));
+		left: calc(var(--bs-gutter-x) * 0.5 + 31px);
+		border-left: 2px dashed var(--kv-gray-500);
+	}
+
+	/* Десктоп: клетки в ряд, текст под ними, маршрут идёт вправо */
+	@media (min-width: 992px) {
+		.step {
+			grid-template-columns: 1fr;
+			row-gap: var(--kv-space-5);
+		}
+
+		.step:not(:last-child)::after {
+			top: 31px;
+			bottom: auto;
+			left: calc(var(--bs-gutter-x) * 0.5 + 64px + var(--kv-space-4));
+			right: calc(var(--bs-gutter-x) * -0.5 + var(--kv-space-4));
+			border-left: 0;
+			border-top: 2px dashed var(--kv-gray-500);
+		}
+	}
+</style>

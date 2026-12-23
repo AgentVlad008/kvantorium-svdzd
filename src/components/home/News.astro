@@ -1,0 +1,26 @@
+---
+// Новости: три последние карточки.
+import NewsGrid from "../NewsGrid.astro";
+import SectionHeader from "../SectionHeader.astro";
+import { getNews } from "../../lib/content";
+import { url } from "../../lib/url";
+
+const news = (await getNews()).slice(0, 3);
+---
+
+{
+	news.length > 0 && (
+		<section class="section position-relative" aria-labelledby="news-title">
+			<div class="container">
+				<SectionHeader id="news-title" title="Новости" link={{ label: "Все новости", href: url("/novosti/") }} />
+				<NewsGrid items={news} />
+			</div>
+		</section>
+	)
+}
+
+<style>
+	.container {
+		position: relative;
+	}
+</style>

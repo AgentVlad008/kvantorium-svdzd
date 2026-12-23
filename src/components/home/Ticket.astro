@@ -1,0 +1,111 @@
+---
+import { getQuantums } from "../../lib/content";
+import { getIcon } from "../../lib/icons";
+import { url } from "../../lib/url";
+
+const tasks: Record<string, string> = {
+	it: "Напиши инструкцию для робота, который завязывает шнурки. Что он сделает, если перепутает левый и правый концы?",
+	media: "Сними три кадра без слов, чтобы зритель догадался, что поезд вот-вот отправится.",
+	data: "Посчитай вагоны у пяти поездов. Как показать на одном рисунке, какой состав самый длинный?",
+	energy: "Придумай, как осветить станцию ночью, если днём она собирает энергию солнца.",
+	hajtek: "Сложи из одного листа бумаги мост между двумя книгами. Сколько монет он выдержит?",
+	"vr-ar": "Нарисуй станцию на Луне. Что увидит пассажир, если обернётся на 180 градусов?",
+	"promyshlennyj-dizajn": "Придумай билет, на котором номер места можно узнать на ощупь. Как отличить шесть от девяти?",
+	"promyshlennaya-robototehnika": "Придумай робота для сортировки багажа. Как он поймёт, что чемодан нужно перевернуть?",
+};
+const routes = (await getQuantums()).map(({id, data}, i) => ({
+	title: data.title, task: tasks[id] ?? data.description, icon: getIcon(data.icon).src,
+	number: String(i+1).padStart(2,"0"), href: url(`/kvantumy/${id}/`),
+}));
+---
+<dialog id="route-ticket" aria-labelledby="ticket-title" data-routes={JSON.stringify(routes)}>
+	<header>
+		<span>СвДЖД　 /　 Билет-сюрприз</span>
+		<form method="dialog"><button aria-label="Закрыть билет" autofocus>×</button></form>
+	</header>
+	<div class="paper" aria-live="polite" aria-atomic="true">
+		<div class="line"><span>Екатеринбург</span><i></i><span data-number></span></div>
+		<h2 id="ticket-title"></h2>
+		<div class="task">
+			<img width="52" height="52" alt="" data-icon />
+			<div><b>Задание в пути</b><p data-task></p></div>
+		</div>
+		<div class="stub"><button class="barcode" aria-label="Прокомпостировать билет"></button><span role="status">КВ · 2018</span></div>
+	</div>
+	<div class="actions">
+		<a class="btn btn-primary" data-open>О квантуме →</a>
+		<button data-next>Другой билет</button>
+	</div>
+</dialog>
+<script>
+	import { record } from "../../lib/passport";
+	const ticket = document.querySelector<HTMLDialogElement>("#route-ticket")!;
+	const trigger = document.querySelector<HTMLButtonElement>("[data-ticket]")!;
+	const routes: {title:string;task:string;icon:string;number:string;href:string}[] = JSON.parse(ticket.dataset.routes!);
+	let deck: typeof routes = [];
+	let last = "";
+	const barcode = ticket.querySelector<HTMLButtonElement>(".barcode")!;
+	const stamp = ticket.querySelector<HTMLElement>(".stub span")!;
+	barcode.addEventListener("click", () => {
+		record("check");
+		stamp.textContent = "Проверено";
+		stamp.classList.add("stamped");
+	});
+	function draw() {
+		stamp.textContent = "КВ · 2018";
+		stamp.classList.remove("stamped");
+		if (!deck.length) {
+			deck = [...routes];
+			for (let i = deck.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i+1));
+				[deck[i],deck[j]] = [deck[j],deck[i]];
+			}
+			if (deck.at(-1)?.number === last) deck.reverse();
+		}
+		const route = deck.pop()!;
+		last = route.number;
+		ticket.querySelector("#ticket-title")!.textContent = route.title;
+		ticket.querySelector("[data-task]")!.textContent = route.task;
+		ticket.querySelector("[data-number]")!.textContent = "Путь " + route.number;
+		ticket.querySelector<HTMLImageElement>("[data-icon]")!.src = route.icon;
+		ticket.querySelector<HTMLAnchorElement>("[data-open]")!.href = route.href;
+		if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			ticket.querySelector(".paper")!.animate([{transform:"translateY(-10px)",opacity:.4},{transform:"none",opacity:1}],{duration:240,easing:"ease-out"});
+		}
+	}
+	if (routes.length) {
+		trigger.disabled = false;
+		trigger.addEventListener("click",()=>{ticket.showModal();draw();record("ticket")});
+		ticket.querySelector("[data-next]")!.addEventListener("click",draw);
+		ticket.addEventListener("click",event=>{if(event.target===ticket) ticket.close()});
+	}
+</script>
+<style>
+	dialog { width:min(29rem, calc(100% - 2rem)); margin:auto; padding:0; border:0; border-radius:16px; background:#fffaf0; color:var(--kv-black); }
+	dialog::backdrop { background:rgb(24 31 27 / .48); backdrop-filter:blur(5px); }
+	header,.line,.actions,.task,.stub { display:flex; align-items:center; gap:1rem; }
+	header,.line,.stub { font:700 .8rem/1.3 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.06em; }
+	header { background:#283e35; color:#fffaf0; padding:4px 12px 4px 7%; justify-content:space-between; }
+	button { border:0; background:none; color:inherit; font-weight:700; min-height:44px; }
+	button:hover { text-decoration:underline; }
+	header button { width:44px; font:26px/1 system-ui; }
+	.paper { padding:7% 7% 0; }
+	.line { color:#435c50; }
+	i { flex:1; height:2px; background:#658474; position:relative; }
+	i::before,i::after { content:""; position:absolute; top:-4px; width:10px; height:10px; border-radius:50%; background:#375a48; }
+	i::after { right:0; background:var(--kv-red); }
+	h2 { font-size:clamp(1.125rem,5.4vw,1.65rem); line-height:1.28; margin:1.1rem 0 1.5rem; overflow-wrap:anywhere; }
+	.task { align-items:flex-start; }
+	.task img { width:14%; height:auto; transform:rotate(-9deg); }
+	p { margin:.3rem 0 0; }
+	.stub { margin:.875rem 0; color:#48564c; }
+	.stamped { transform:rotate(-7deg); outline:3px double; outline-offset:4px; color:#b43024; }
+	@media (prefers-reduced-motion: no-preference) {
+		.stamped { animation: punch .22s ease-out; }
+		@keyframes punch { from { transform:rotate(-12deg) scale(1.4); opacity:0; } }
+	}
+	.barcode:is(:hover,:focus-visible,:active) { color:#008744; }
+	.barcode { flex:1; max-width:9rem; padding:10px 0; background-clip:content-box; background-image:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 7px,currentColor 7px 11px,transparent 11px 14px); }
+	.actions { justify-content:space-between; flex-wrap:wrap; padding:5% 7%; border-top:2px dashed #c5c6b8; }
+	@media(max-width:420px) { .actions {gap:4px} .actions>* {width:100%} }
+</style>

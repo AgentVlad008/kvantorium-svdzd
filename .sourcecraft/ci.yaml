@@ -1,0 +1,40 @@
+# Автопубликация: коммит в main → собираем сайт → готовая папка dist уходит в ветку release,
+# откуда её показывает SourceCraft Sites (см. sites.yaml). Ветку release руками не трогаем.
+on:
+  schedule:
+    - workflows: sync-vk
+      interval: 30m
+  push:
+    workflows: build-site
+    filter:
+      branches: main
+
+workflows:
+  build-site:
+    tasks:
+      - name: build-site
+        cubes:
+          - name: install-deps
+            # Node 24 — как на компьютере, где делается сайт (в package.json нужен >= 22).
+            image: node:24-slim
+            script:
+              - node --version
+              - npm ci
+          - name: build-site
+            image: node:24-slim
+            script:
+              - npm run build
+          - name: publish-site
+            script:
+              - sh scripts/publish-site.sh
+  sync-vk:
+    tasks:
+      - name: sync-vk
+        cubes:
+          - name: import-vk
+            image: node:24-slim
+            script:
+              - node scripts/vk-news.mjs --ci
+          - name: publish-vk
+            script:
+              - sh scripts/publish-site.sh vk

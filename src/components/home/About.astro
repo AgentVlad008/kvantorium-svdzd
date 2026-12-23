@@ -1,0 +1,71 @@
+---
+// О технопарке: фото мастерской, текст и три факта.
+// standalone — блок на отдельной странице /o-nas/: без H2 (там H1 в PageHeader) и без подложки.
+import { Image } from "astro:assets";
+import workshop from "../../assets/photos/kvantorium-workshop.jpg";
+import { streetAddress } from "../../data/contacts";
+
+interface Props {
+	standalone?: boolean;
+}
+
+const { standalone = false } = Astro.props;
+
+const facts = [
+	{ value: "2018", label: "год открытия" },
+	{ value: "8", label: "квантумов" },
+	{ value: streetAddress.replace("ул. ", ""), label: "ЦПКиО им.\u00A0Маяковского" },
+];
+---
+
+<section
+	id={standalone ? undefined : "o-nas"}
+	class:list={["section", standalone ? "section-tight" : "section-muted"]}
+	aria-labelledby={standalone ? undefined : "about-title"}
+	aria-label={standalone ? "О технопарке" : undefined}
+>
+	<div class="container">
+		<div class="row align-items-center gy-7">
+			<div class="col-12 col-lg-5">
+				<Image
+					class="about__art"
+					src={workshop}
+					alt="Ученик за оборудованием в мастерской Кванториума"
+					widths={[360, 540, 720, 1080, 1180]}
+					sizes="(min-width: 1400px) 536px, (min-width: 1200px) 451px, (min-width: 992px) 376px, 100vw"
+				/>
+			</div>
+			<div class="col-12 col-lg-6 offset-lg-1">
+				{!standalone && <h2 id="about-title" class="mb-5">О технопарке</h2>}
+				<p class="lead mb-7">
+					«Кванториум» открылся в Екатеринбурге в 2018 году на базе Свердловской детской железной дороги (СвДЖД).
+					Партнёр технопарка — РЖД. Здесь ребята работают над своими проектами на профессиональном оборудовании.
+				</p>
+				<ul class="row gy-5 list-unstyled mb-0">
+					{
+						facts.map((fact, i) => (
+							<li class:list={i < 2 ? "col-6 col-md-4" : "col-12 col-md-4 col-lg-12 col-xxl-4"}>
+								{i < 2 ? <button class="h3 d-block mb-1" data-secret={i ? "eight" : "year"} type="button" aria-haspopup="dialog">{fact.value}</button> :
+									<span class="h3 d-block mb-1">{fact.value}</span>}
+								<span class="small text-body-secondary">{fact.label}</span>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	[data-secret] { padding:0; background:none; border:none; color:inherit; }
+	[data-secret]:is(:hover,:focus-visible) { color:#008744; }
+	.about__art {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border-radius: var(--kv-radius-block);
+	}
+</style>

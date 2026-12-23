@@ -1,0 +1,119 @@
+---
+// Страница квантума: описание из Markdown, наставники и новости этого квантума.
+import { Image } from "astro:assets";
+import photo0 from "../../assets/photos/kvantorium-workshop.jpg";
+import photo1 from "../../content/news/subbota-v-kvantoriume-2.webp";
+import photo2 from "../../content/news/boi-robotov-7.webp";
+import photo3 from "../../content/news/subbota-v-kvantoriume-4.webp";
+import photo4 from "../../content/news/subbota-v-kvantoriume-1.webp";
+import photo5 from "../../content/news/ekskursiya-rzhd-4.webp";
+import photo6 from "../../content/news/boi-robotov-0.webp";
+import photo7 from "../../content/news/subbota-v-kvantoriume-3.webp";
+import { render } from "astro:content";
+import ArrowLink from "../../components/ArrowLink.astro";
+import EnrollCard from "../../components/EnrollCard.astro";
+import MentorGrid from "../../components/MentorGrid.astro";
+import NewsGrid from "../../components/NewsGrid.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import SectionHeader from "../../components/SectionHeader.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getMentors, getNews, getQuantums, type Quantum } from "../../lib/content";
+import QuantumIcon from "../../components/QuantumIcon.astro";
+import { url } from "../../lib/url";
+
+export async function getStaticPaths() {
+	const quantums = await getQuantums();
+	return quantums.map((quantum) => ({ params: { slug: quantum.id }, props: { quantum } }));
+}
+
+interface Props {
+	quantum: Quantum;
+}
+
+const { quantum } = Astro.props;
+const photos: Record<string,{src:ImageMetadata;alt:string}> = {
+	"hajtek": {src:photo0,alt:"Работа за станком в мастерской Кванториума"},
+	"it": {src:photo1,alt:"Работа за компьютером на занятии в Кванториуме"},
+	"data": {src:photo2,alt:"Турнирная таблица соревнований по боям роботов"},
+	"vr-ar": {src:photo3,alt:"Трёхмерная модель на экране"},
+	"media": {src:photo4,alt:"Участницы школьной медиагруппы"},
+	"energy": {src:photo5,alt:"Оборудование мастерской во время экскурсии по технопарку"},
+	"promyshlennaya-robototehnika": {src:photo6,alt:"Роботы на арене соревнований"},
+	"promyshlennyj-dizajn": {src:photo7,alt:"Школьники на занятии по моделированию"},
+};
+const photo=photos[quantum.id];
+const { title, description } = quantum.data;
+const { Content } = await render(quantum);
+
+const mentors = (await getMentors()).filter((m) => m.data.quantum?.id === quantum.id);
+const news = (await getNews()).filter((n) => n.data.quantum?.id === quantum.id).slice(0, 3);
+---
+
+<BaseLayout title={`${title} — квантум Кванториума СвДЖД`} description={description}>
+	<PageHeader title={title} lead={description} crumbs={[{ label: "Квантумы", href: url("/kvantumy/") }, { label: title }]}>
+		<button type="button" aria-label={`Эмблема квантума «${title}»`} aria-haspopup="dialog" data-secret="robot" slot="before" data-visit={quantum.id} class="quantum-icon mb-5">
+			<QuantumIcon name={quantum.data.icon} size={56} />
+		</button>
+	</PageHeader>
+
+	<section class="section section-tight" aria-label="О квантуме">
+		<div class="container">
+			<div class="row gy-7">
+				<div class="col-12 col-lg-8">
+					<div class="glass-panel">
+						<div class="prose"><Content /></div>
+						<ArrowLink class="mt-4" href={url(`/raspisanie/#${quantum.id}`)}>Расписание занятий</ArrowLink>
+					</div>
+				</div>
+				<div class="col-12 col-lg-4">
+					{photo && <figure class="lesson-photo mb-5">
+						<Image src={photo.src} alt={photo.alt} widths={[360,560,800]} sizes="(min-width:992px) 420px, 94vw" format="webp" />
+						<figcaption>{photo.alt}</figcaption>
+					</figure>}
+					<EnrollCard />
+				</div>
+			</div>
+		</div>
+	</section>
+
+	{
+		mentors.length > 0 && (
+			<section class="section section-muted" aria-labelledby="q-mentors-title">
+				<div class="container">
+					<SectionHeader id="q-mentors-title" title="Наставники" />
+					<MentorGrid items={mentors} />
+				</div>
+			</section>
+		)
+	}
+
+	{
+		news.length > 0 && (
+			<section class="section" aria-labelledby="q-news-title">
+				<div class="container">
+					<SectionHeader id="q-news-title" title="Новости квантума" link={{ label: "Все новости", href: url("/novosti/") }} />
+					<NewsGrid items={news} />
+				</div>
+			</section>
+		)
+	}
+</BaseLayout>
+
+<style>
+	.lesson-photo {background:#fffbee;border-radius:var(--kv-radius-card);overflow:hidden;color:#203e37}
+	.lesson-photo img {width:100%;height:auto;display:block}
+	.lesson-photo figcaption {padding:14px 18px;font-size:14px;line-height:1.45}
+	.prose :global(h2:not(:first-child)) {margin-top:1.6em}
+
+	.quantum-icon {
+		padding:0; border:0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 96px;
+		height: 96px;
+		border-radius: 50%;
+		overflow: hidden;
+		background: var(--kv-gray-50);
+	}
+</style>

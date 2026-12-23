@@ -1,0 +1,148 @@
+---
+const stations = ["Лес", "Парк", "Мост", "Депо"];
+const rails = [
+	"M180 354V246",
+	"M180 246C180 196 90 200 90 148",
+	"M180 246C180 196 270 200 270 148",
+	...stations.map((_,i)=>`M${i<2?90:270} 148C${i<2?90:270} 106 ${45+i*90} 106 ${45+i*90} 65`),
+];
+const junctions = [[180,246],[90,148],[270,148]];
+---
+<dialog id="dispatch" aria-labelledby="dispatch-title">
+	<div class="panel">
+		<div class="mast">
+			<div><small>СвДЖД  /  Моё депо</small><h2 id="dispatch-title">Диспетчерская</h2></div>
+			<button type="button" class="exit" aria-label="Закрыть игру">×</button>
+		</div>
+		<div class="dashboard">
+			<div class="modes" role="group" aria-label="Режим смены">
+				<button type="button" aria-pressed="true">Обычная · 8</button>
+				<button type="button" aria-pressed="false">Экспресс · 12</button>
+			</div>
+			<div class="results" hidden aria-hidden="true"></div>
+		<div class="info">
+			<div class="destination" aria-live="polite"><small>Станция</small><strong></strong></div>
+			<div class="score"><b></b><small></small></div>
+		</div>
+		</div>
+		<div class="board">
+			<svg viewBox="0 0 360 360" aria-hidden="true">
+				<defs>
+					<pattern id="dots-yard" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#806737" opacity=".14"/></pattern>
+					<g id="wood"><path d="M0 5V11M0-12L-7 0H-4L-9 7H9L4 0H7Z" stroke="#36715a" stroke-width="1.6" fill="#8db997" stroke-linejoin="round"/></g>
+				</defs>
+				<rect class="ground" width="360" height="360" fill="#f3efda"/>
+				{[0,1].map(side=><g transform={side?"translate(360 -48) scale(-1 1)":""}>
+					{[0,1,2,3,4,5].map(i=><path transform={`translate(${-i*9} ${i*8})`} d="M-20 174Q38 164 51 214C65 265 133 234 126 295S51 336 22 385H-20Z" fill="#65a876" fill-opacity=".09" stroke="#52906b" stroke-opacity=".35"/>)}
+					{[[22,220],[40,237],[27,252],[83,278],[69,293],[98,297]].map(([x,y])=><use href="#wood" x={x} y={y}/>)}
+				</g>)}
+				<rect width="360" height="360" fill="url(#dots-yard)"/>
+				<g fill="none">
+					{rails.map((path,i)=><g class="line" data-line={i}>
+						<path d={path} stroke="#b09b7e" stroke-width="17" stroke-dasharray="3 7"/>
+						<path d={path} stroke="#8e826f" stroke-width="11"/>
+						<path d={path} stroke="#ede7d3" stroke-width="7"/>
+						<path class="guide" d={path} stroke-width="5" stroke-linecap="round"/>
+					</g>)}
+				</g>
+				{stations.map((name,i)=><g class="station" transform={`translate(${45+i*90} 0)`}>
+					<rect x="-40" y="6" width="80" height="65" rx="14" class="stop"/>
+					<text x="0" y="27" text-anchor="middle" font-size="16" font-weight="700">{name}</text>
+					<g stroke="#473728" stroke-linejoin="round" stroke-width="1.6">
+						<path d="M-21 62V43H21V62Z" fill="#ffe4a3"/>
+						<path d="M-26 46L-20 36H20L26 46Z" fill="#cd4b32"/>
+						<path d="M-6 62V45L0 39L6 45V62" fill="#fffbed"/>
+						<path class="windows" d="M-17 52h6m22 0h6M-3 58h6" stroke-width="7" stroke="#344e49"/>
+						<path d="M-25 63H25"/>
+					</g>
+				</g>)}
+
+			</svg>
+			{junctions.map(([x,y],i)=><button type="button" class="lever" style={`left:${x/3.6}%;top:${y/3.6}%`}>
+				<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22 26V22Q22 16 16 13L8 7M8 18V7H19" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.5"/></svg>
+				<span>{i+1}</span>
+			</button>)}
+			<svg class="overlay" viewBox="0 0 360 360" aria-hidden="true">
+				<defs><linearGradient id="yard-light"><stop stop-color="#ffe592" stop-opacity=".85"/><stop offset="1" stop-color="#ffe592" stop-opacity="0"/></linearGradient></defs>
+				<g class="engine">
+					<path class="lamp" d="M18 -3L65 -17V17L18 3Z" fill="url(#yard-light)"/>
+					<image x="-21" y="-7" width="42" height="14"/>
+				</g>
+			</svg>
+		</div>
+		<div class="controls">
+			<div class="message" role="status"></div>
+			<button type="button" class="run" autofocus>Начать смену</button>
+		</div>
+	</div>
+</dialog>
+<script src="../lib/dispatch.ts"></script>
+<style>
+	dialog {margin:auto;padding:0;width:min(94vw,460px);max-width:96vw;max-height:96dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:22px;background:#fffbef;color:#143d36;box-shadow:0 12px 60px #102e3166;font-family:"Golos Text",sans-serif}
+	dialog::backdrop {background:#0d2223bb}
+	.mast,.info {display:flex;align-items:center;justify-content:space-between;padding:12px 18px}
+	.mast {color:#fffbee;background:repeating-radial-gradient(ellipse at 92% 165%,transparent 0 9px,#eedca116 10px 11px),#154d43}
+	h2 {font-size:clamp(16px,4vw,21px);margin:3px 0 0;color:inherit}
+	small {display:block;font-size:12px;font-weight:600;line-height:1.25}
+	.mast small {color:#ffdc91;letter-spacing:.08em;text-transform:uppercase}
+	button {border:0;touch-action:manipulation;cursor:pointer;padding:0;color:inherit}
+	.exit {width:44px;height:44px;border-radius:50%;background:#ffffff20;font-size:28px}
+	.modes,.results {display:flex;margin:6px 12px 0;align-items:center;justify-content:center;height:44px;background:#eeeada;border-radius:12px}
+	[hidden] {display:none}
+	.modes button {flex:1;background:transparent;font-size:14px;font-weight:700;border-radius:12px;height:44px}
+	.modes [aria-pressed=true] {background:#15584c;color:#fffbee}
+	.results {gap:clamp(3px,1vw,8px);height:32px}
+	.results :global(span) {height:13px;width:13px;border-radius:50%;border:1px solid #8a8677;text-align:center;line-height:11px;font:bold 10px/11px Arial}
+	.results :global(.current) {background:#ffcf61;outline:2px solid #af741a;outline-offset:1px}
+	.results :global(.hit) {background:#14634f;color:white;border-color:#14634f}
+	.results :global(.miss) {background:#b33123;color:white;border-color:#b33123}
+	.lamp {display:none}
+	.express .lamp {display:block}
+	.express .ground {fill:#172f46}
+	.express .mast,.express .run,.express .modes [aria-pressed=true] {background:#162e48;color:#ffdd92}
+	.express .line path:nth-child(1) {stroke:#8da4a7}
+	.express .line path:nth-child(2) {stroke:#749299}
+	.express .line path:nth-child(3) {stroke:#304a5f}
+	.express .active .guide {stroke:#66efbe}
+	.express .windows {stroke:#ffcf5c}
+	.express .stop {fill:#28475f;stroke:#75939a}
+	.express .station {fill:#fffbee}
+	.express .target .stop {fill:#c12b22;stroke:#ffdc91;stroke-width:2}
+	.express .lever {background:#18344c;border-color:#ffe8b1}
+	.info {padding-block:9px}
+	strong {font-size:22px;line-height:1.2}
+	.score {text-align:right}
+	.score b {font-size:16px}
+	.board {position:relative;width:min(100%,max(273px,96dvh - 309px));margin:auto;isolation:isolate}
+	svg {display:block;width:100%}
+	.overlay {position:absolute;inset:0;pointer-events:none}
+	.guide {stroke:transparent}
+	.active .guide {stroke:#018060}
+	.stop {fill:#fffbee;stroke:#c6bda1}
+	.station {fill:#234940}
+	.target {fill:#fffbee}
+	.target .stop {fill:#ba261f;stroke:#991b13}
+	.lever {position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:clamp(44px,14%,56px);aspect-ratio:1;border:3px solid #fffbee;box-shadow:0 2px 6px #19393244;background:#154d43;color:#fffbee}
+	.lever svg {width:75%;margin:auto}
+	.lever.right svg {transform:scaleX(-1)}
+	.lever span {position:absolute;bottom:-4px;right:-5px;font-size:12px;font-weight:bold;border-radius:50%;width:19px;line-height:19px;background:#ffda8b;color:#153e37}
+	.lever:disabled {background:#726c5e;cursor:default}
+	.lever.passed {visibility:hidden}
+	.controls {padding:10px 16px 14px}
+	.message {font-size:14px;line-height:1.3;min-height:2.6em;margin-bottom:8px;text-align:center;display:grid;align-content:center}
+	.run {width:100%;min-height:46px;color:#fffbee;background:#154d43;border-radius:13px;font-weight:700}
+	.run:disabled {opacity:.65}
+	@media(hover:hover){button:enabled:hover {filter:brightness(1.17)}}
+	@media(max-height:630px){.modes,.results {margin-top:3px}.message {margin-bottom:3px}.mast small {display:none}.mast,.info {padding-block:5px}.controls {padding-block:6px}.message {font-size:13px}}
+	@media(max-width:360px){.message {min-height:3.9em}}
+	@media(orientation:landscape) and (max-height:540px){
+		dialog {width:min(96vw,740px)}
+		.panel {display:grid;grid-template-columns:1fr min(48vw,96dvh);grid-template-rows:auto auto 1fr}
+		.board {grid-column:2;grid-row:1/4;width:100%;align-self:center}
+		.controls {align-self:end}
+		.mast,.info,.controls {padding-inline:10px}
+		.modes button {font-size:12px}
+		.results {gap:3px}
+		h2 {font-size:15px}
+	}
+</style>

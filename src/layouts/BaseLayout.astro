@@ -1,0 +1,330 @@
+---
+// Общий каркас всех страниц: <head>, шрифты и стили, шапка и подвал.
+import "../styles/main.scss";
+import Passport from "../components/Passport.astro";
+import Preferences from "../components/Preferences.astro";
+import Terrain from "../components/home/Terrain.astro";
+import RailScene from "../components/home/RailScene.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import { city, streetAddress, phone, email, vkHref } from "../data/contacts";
+import { url } from "../lib/url";
+import mark from "../assets/logos/kvantorium-mark.svg";
+
+interface Props {
+	title: string;
+	description?: string;
+	homeEffects?: boolean;
+	noindex?: boolean;
+	article?: { date: Date; image?: string };
+}
+
+const {
+	title,
+	description = "Детский технопарк «Кванториум» Свердловской детской железной дороги",
+	homeEffects = false, noindex = false, article,
+} = Astro.props;
+
+const home = new URL(url("/"), Astro.site).href;
+const canonical = new URL(Astro.url.pathname.replace(/index\.html$/, ""), Astro.site).href;
+const org = {
+	"@type": "EducationalOrganization", "@id": home + "#organization",
+	name: "Кванториум СвДЖД", alternateName: "Детский технопарк Кванториум Свердловской детской железной дороги",
+	foundingDate: "2018", logo: new URL(mark.src, Astro.site).href,
+	url: home, telephone: phone, email, sameAs: [vkHref],
+	address: { "@type": "PostalAddress", addressLocality: city, streetAddress, addressCountry: "RU" },
+};
+const structured = {
+	"@context": "https://schema.org",
+	"@graph": [
+		org,
+		{ "@type": "WebSite", "@id": home + "#website", url: home, name: org.name, inLanguage: "ru-RU", publisher: { "@id": org["@id"] } },
+		...(article ? [{
+			"@type": "NewsArticle", headline: title.split(" — Кванториум СвДЖД")[0], description,
+			mainEntityOfPage: canonical, datePublished: article.date.toISOString(),
+			image: article.image ? new URL(article.image, Astro.site).href : undefined,
+			publisher: { "@id": org["@id"] },
+		}] : []),
+	],
+};
+---
+
+<html lang="ru">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<link rel="icon" type="image/svg+xml" href={mark.src} />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+		{canonical === home && <meta name="yandex-verification" content="841dfef265911671" />}
+		{canonical === home && <meta name="google-site-verification" content="xAMD1UfQDhpHiRCEu1lZBSXRnvgfW7U4s-_VJO9t5wM" />}
+		<link rel="sitemap" type="text/plain" href={url("/pages-list.txt")} />
+		{noindex ? <meta name="robots" content="noindex" /> : (
+			<>
+				<link rel="canonical" href={canonical} />
+				<meta name="robots" content="max-image-preview:large" />
+				<meta property="og:title" content={title} />
+				<meta property="og:description" content={description} />
+				<meta property="og:type" content={article ? "article" : "website"} />
+				<meta property="og:url" content={canonical} />
+				<meta property="og:site_name" content={org.name} />
+				<meta property="og:locale" content="ru_RU" />
+				{article?.image && <meta property="og:image" content={new URL(article.image, Astro.site).href} />}
+				<script is:inline type="application/ld+json" set:html={JSON.stringify(structured).replaceAll("<", "\u003c")} />
+			</>
+		)}
+		<script is:inline>
+			(() => {
+				const root = document.documentElement;
+				const android = /Android/i.test(navigator.userAgent);
+				const phone = android || /iPhone|iPod/i.test(navigator.userAgent);
+				// Слабые Android сразу получают лёгкое стекло. Неизвестные характеристики не штрафуем.
+				let autoEco = android && ((navigator.deviceMemory || Infinity) <= 2 ||
+					(navigator.hardwareConcurrency || Infinity) <= 2);
+				try {
+					autoEco ||= phone && sessionStorage.getItem("kv-auto-eco") === "1";
+				} catch {}
+				function applyQuality() {
+					const choice = root.dataset.quality;
+					root.classList.toggle("kv-eco", choice === "eco" || (choice === "auto" && autoEco));
+				}
+				root.dataset.quality = "auto";
+				function loadPreferences() {
+					try {
+						const prefs = JSON.parse(localStorage.getItem("kv-display-v1") || "{}");
+						root.dataset.quality = ["high", "eco"].includes(prefs.quality) ? prefs.quality : "auto";
+						const daylight = prefs.homeLight ?? prefs.daylight;
+						const season = prefs.homeSeason ?? prefs.seasons;
+						delete root.dataset.daylight;
+						delete root.dataset.seasons;
+						if (daylight === false) root.dataset.daylight = "off";
+						if (season === false) root.dataset.seasons = "off";
+						if (["dawn", "day", "dusk", "night"].includes(daylight)) root.dataset.daylight = daylight;
+						if (["winter", "spring", "summer", "autumn"].includes(season)) root.dataset.seasons = season;
+						for (const key of ["colorful", "large", "contrast", "plain", "still"]) {
+							root.classList.toggle("kv-" + key, prefs[key] === true);
+						}
+					} catch {}
+				}
+				loadPreferences();
+				applyQuality();
+				window.addEventListener("kv-display", applyQuality);
+				window.addEventListener("pageshow", event => {
+					if (event.persisted) {
+						loadPreferences();
+						window.dispatchEvent(new Event("kv-display"));
+					}
+				});
+
+				// Пробуем несколько кадров после загрузки и во время первой прокрутки.
+				// Одиночная задержка или фоновая вкладка не должны менять качество.
+				if (phone && !autoEco) {
+					let sampling = false;
+					let scrollChecked = false;
+					function sample(scrolling) {
+						if (sampling || autoEco || root.dataset.quality !== "auto" || document.hidden) return;
+						sampling = true;
+						let last, frames = 0, slow = 0;
+						function measure(now) {
+							sampling = false;
+							if (document.hidden || root.dataset.quality !== "auto") return;
+							if (last !== undefined) {
+								if (now - last > 42) slow++;
+								frames++;
+							}
+							last = now;
+							if (frames < 16) {
+								sampling = true;
+								requestAnimationFrame(measure);
+								return;
+							}
+							if (scrolling) scrollChecked = true;
+							if (slow >= 6) {
+								autoEco = true;
+								try { sessionStorage.setItem("kv-auto-eco", "1"); } catch {}
+								applyQuality();
+								window.dispatchEvent(new Event("kv-quality"));
+							}
+							if (scrollChecked || autoEco) window.removeEventListener("scroll", onScroll);
+						}
+						requestAnimationFrame(measure);
+					}
+					function onScroll() { sample(true); }
+					window.addEventListener("DOMContentLoaded", () => {
+						setTimeout(() => sample(false), 400);
+						window.addEventListener("scroll", onScroll, { passive: true });
+					}, { once: true });
+				}
+
+				const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+				function updateClock(now) {
+					const el = document.querySelector("[data-local-time]");
+					if (!el) return;
+					const value = now.toISOString().slice(11, reduced.matches ? 16 : 19);
+					el.dateTime = value;
+					el.textContent = value;
+				}
+
+				function updateMap() {
+					// Екатеринбург, UTC+5. Одна шкала времени для карты, часов и темы.
+					const now = new Date(Date.now() + 5 * 3600000);
+					const hour = now.getUTCHours();
+					const effects = root.classList.contains("kv-colorful");
+					root.classList.toggle("kv-daylight", effects && root.dataset.daylight !== "off");
+					root.classList.toggle("kv-seasons", effects && root.dataset.seasons !== "off");
+					const light = root.dataset.daylight || (hour < 6 || hour >= 22 ? "night" : hour < 9 ? "dawn" : hour < 18 ? "day" : "dusk");
+					const season = root.dataset.seasons || ["winter", "spring", "summer", "autumn"][Math.floor((now.getUTCMonth() + 1) % 12 / 3)];
+					root.dataset.light = light;
+					root.dataset.season = season;
+					const map = !root.classList.contains("kv-plain");
+					const cycle = map && root.classList.contains("kv-daylight");
+					root.classList.toggle("kv-night", cycle && light === "night");
+					updateClock(now);
+					const clock = now.toISOString().slice(11, 16);
+					const parts = [clock];
+					if (cycle) parts.push({dawn:"Утро", day:"День", dusk:"Вечер", night:"Ночь"}[light]);
+					if (map && root.classList.contains("kv-seasons")) parts.push({winter:"Зима", spring:"Весна", summer:"Лето", autumn:"Осень"}[season]);
+					const label = document.querySelector("[data-map-mode-label]");
+					if (label) {
+						label.hidden = parts.length === 1;
+						label.textContent = parts.slice(1).join(" · ");
+					}
+					for (const el of document.querySelectorAll("[data-map-clock]")) {
+						el.hidden = parts.length === 1;
+						el.textContent = parts.join(" · ");
+					}
+				}
+				updateMap();
+				document.addEventListener("DOMContentLoaded", updateMap);
+				document.addEventListener("visibilitychange", updateMap);
+				window.addEventListener("kv-display", updateMap);
+				let timer;
+				reduced.addEventListener("change", () => {
+					clearTimeout(timer);
+					updateMap();
+					tick();
+				});
+				function tick() {
+					const interval = !reduced.matches ? 1000 : 60000;
+					timer = setTimeout(() => {
+						if (!document.hidden) {
+							const now = new Date(Date.now() + 5 * 3600000);
+							if (interval === 60000 || now.getUTCSeconds() === 0) updateMap();
+							else updateClock(now);
+						}
+						tick();
+					}, interval - Date.now() % interval);
+				}
+				tick();
+			})();
+		</script>
+	</head>
+	<body class:list={["site-theme", homeEffects ? "home-effects" : "inner-page"]}>
+		<a class="visually-hidden-focusable skip-link" href="#main">Перейти к содержимому</a>
+		<!-- Ограничиваем закрепление шапки концом основного содержимого. -->
+		<div class="site-content">
+			<SiteHeader glass />
+			<main id="main" tabindex="-1" class:list={{ "inner-map": !homeEffects }}>
+				<Terrain inner={!homeEffects} />
+				<RailScene inner={!homeEffects} />
+				<slot />
+			</main>
+		</div>
+		<SiteFooter />
+		<Preferences />
+		<Passport />
+		<script>
+			import "../lib/navigation-delay";
+		</script>
+	</body>
+</html>
+
+<style is:global>
+	.site-theme {
+		--kv-surface: #f3e5e1;
+		--kv-surface-border: #cbb1b1;
+		--kv-surface-filter: none;
+		background: linear-gradient(160deg, #f3ebe0, #e5eee4 32%, #f1e7de 62%, #e2ece4);
+	}
+
+	.site-theme main > .section-muted {
+		background: transparent;
+	}
+
+	.site-theme main {
+		position: relative;
+		isolation: isolate;
+	}
+
+	.site-theme :is(.quantum-card, .news-card, .mentor-card, .contacts__map, .glass-panel) {
+		background: var(--kv-surface);
+		border: 1px solid var(--kv-surface-border);
+		border-radius: var(--kv-radius-card);
+		-webkit-backdrop-filter: var(--kv-surface-filter);
+		backdrop-filter: var(--kv-surface-filter);
+	}
+
+	.site-theme :is(.about__art, .mentor-card__photo, .news-cover-art, .news-cover) {
+		background-color: #f6f5f3;
+		opacity: 1;
+	}
+
+	.site-theme .mentor-card {
+		padding: 1.25rem 0.75rem;
+	}
+
+	.glass-panel {
+		padding: var(--kv-space-5);
+	}
+
+	@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+		.site-theme {
+			--kv-surface: linear-gradient(140deg, rgb(255 254 248 / .64), rgb(255 253 247 / .39));
+			--kv-surface-border: rgb(255 255 255 / .82);
+			--kv-surface-filter: blur(2.5px) saturate(112%);
+		}
+
+		.site-theme .site-header--glass {
+			--glass-fill: linear-gradient(125deg, rgb(255 253 247 / .78), rgb(255 251 245 / .58));
+			--glass-filter: blur(12px);
+		}
+
+		.site-theme :is(.quantum-card__icon, .step:not(.step--first) .step__number) {
+			background: rgb(255 255 255 / .48);
+		}
+	}
+
+	:where(.kv-eco) .site-theme {
+		--kv-surface: linear-gradient(140deg, #fffef8e8, #fffdf7ca);
+		--kv-surface-filter: none;
+	}
+	:where(.kv-eco) .site-theme .site-header--glass {
+		--glass-fill: linear-gradient(125deg, #fffdf7fa, #fffbf5f5);
+		--glass-filter: none;
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.site-theme, .site-theme .site-header--glass {
+			--kv-surface: #faf8f1;
+			--glass-fill: #faf8f1;
+			--kv-surface-filter: none;
+			--glass-filter: none;
+		}
+	}
+
+	.site-theme main > .section {
+		position: relative;
+		scroll-margin-block-start: 5rem;
+	}
+
+	@media (min-width: 992px) {
+		.inner-page {
+			--kv-section-py: var(--kv-space-9);
+		}
+
+		.glass-panel {
+			padding: var(--kv-space-6);
+		}
+	}
+</style>

@@ -1,0 +1,38 @@
+---
+// Наставники: четыре карточки. Фон-подложка.
+import MentorGrid from "../MentorGrid.astro";
+import SectionHeader from "../SectionHeader.astro";
+import { getMentors } from "../../lib/content";
+import { url } from "../../lib/url";
+
+const mentors = (await getMentors()).slice(0, 4);
+---
+
+{
+	mentors.length > 0 && (
+		<section class="section section-muted position-relative" aria-labelledby="mentors-title">
+			<div class="container">
+				<SectionHeader
+					id="mentors-title"
+					title="Наставники и администрация"
+					lead="Руководитель технопарка и педагоги, которые ведут занятия."
+					link={{ label: "Вся команда", href: url("/nastavniki/") }}
+				/>
+				<MentorGrid items={mentors} />
+			</div>
+		</section>
+	)
+}
+
+<style>
+	.container {
+		position: relative;
+	}
+
+	@media (max-width: 375px) {
+		:global(#mentors-title) {
+			font-size: 1.625rem;
+			line-height: 1.25;
+		}
+	}
+</style>

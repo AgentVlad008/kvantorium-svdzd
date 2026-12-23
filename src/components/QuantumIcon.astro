@@ -1,0 +1,97 @@
+---
+import { getIcon } from "../lib/icons";
+import type { IconName } from "../lib/icon-names";
+import gauge from "../assets/illustrations/icons/speedometer.svg?raw";
+import tools from "../assets/illustrations/icons/pencil-brush.svg?raw";
+
+interface Props { name: IconName; size?: number }
+const { name, size = 40 } = Astro.props;
+// У этих двух рисунков двигаются отдельные детали.
+const drawing = name === "speedometer" ? gauge : name === "pencil-brush" ? tools : null;
+---
+<span data-quantum-icon={name} aria-hidden="true" style={`width:${size}px;height:${size}px`}>
+	{drawing ? <Fragment set:html={drawing} /> :
+		<img src={getIcon(name).src} alt="" width={size} height={size} decoding="async" />}
+	{name === "circuit" && <svg class="pulse" viewBox="0 0 80 80">
+		<path d="M12 66H7Q4 66 4 63V18Q4 15 7 15H26M51 15H72Q76 15 76 19V62Q76 66 72 66H57"
+			fill="none" stroke="#ee2922" stroke-linecap="round" stroke-width="5" pathLength="100" stroke-dasharray="12 100" />
+	</svg>}
+</span>
+
+<script>
+	const icons = document.querySelectorAll<HTMLElement>("[data-quantum-icon]");
+	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+	const touch = matchMedia("(any-pointer: coarse)");
+	const enabled = () => !reduced.matches && !document.documentElement.classList.contains("kv-eco");
+
+	function play(icon: HTMLElement) {
+		if (!enabled() || icon.classList.contains("playing")) return;
+		icon.classList.add("playing");
+	}
+
+	// При прокрутке пальцем показываем эффект один раз. Касание не перехватывает ссылку.
+	const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+		for (const entry of entries) {
+			if (entry.intersectionRatio < .8 || !enabled()) continue;
+			const icon = entry.target as HTMLElement;
+			observer.unobserve(icon);
+			icon.dataset.seen = "true";
+			play(icon);
+		}
+	}, { rootMargin: "0px 0px -72px 0px", threshold: .8 }) : null;
+
+	function syncMotion() {
+		observer?.disconnect();
+		for (const icon of icons) {
+			if (!enabled()) icon.classList.remove("playing");
+			else if (!icon.dataset.seen && (touch.matches || !icon.closest(".quantum-card"))) observer?.observe(icon);
+		}
+	}
+	for (const icon of icons) {
+		const target = icon.closest<HTMLElement>(".quantum-card, .quantum-icon") ?? icon;
+		target.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") play(icon); });
+		target.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") play(icon); });
+		target.addEventListener("focusin", e => { if (e.target instanceof Element && e.target.matches(":focus-visible")) play(icon); });
+		icon.addEventListener("animationend", () => icon.classList.remove("playing"));
+	}
+	reduced.addEventListener("change", syncMotion);
+	touch.addEventListener("change", syncMotion);
+	window.addEventListener("kv-quality", syncMotion);
+	window.addEventListener("kv-display", syncMotion);
+	syncMotion();
+</script>
+
+<style>
+	span { display: block; position: relative; }
+	img, span > :global(svg) { display: block; width: 100%; height: 100%; object-fit: contain; }
+	[data-quantum-icon="pencil-brush"] > :global(svg) { overflow: visible; }
+	.pulse { position: absolute; inset: 0; opacity: 0; }
+	.playing { --motion: 680ms cubic-bezier(.33, 0, .2, 1); }
+	.playing[data-quantum-icon="gear-red"] img {
+		/* Центр красной втулки с учётом полей object-fit: contain. */
+		transform-origin: 47.3% 52.25%;
+		animation: mesh 900ms ease-in-out;
+	}
+	.playing[data-quantum-icon="screwdriver"] img { transform-origin: 28% 12%; animation: tighten var(--motion); }
+	.playing[data-quantum-icon="globe"] img { animation: orbit var(--motion); }
+	.playing[data-quantum-icon="book"] img { transform-origin: 25% 60%; animation: open-book var(--motion); }
+	.playing[data-quantum-icon="lightning"] img { animation: charge var(--motion); }
+	.playing .pulse { animation: current var(--motion); }
+	/* У обоих SVG начало viewBox смещено. Оси заданы в координатах рисунка. */
+	.playing[data-quantum-icon="speedometer"] :global(path:is(:nth-child(6), :nth-child(7))) {
+		transform-origin: 160px 221px; animation: dial var(--motion);
+	}
+	.playing[data-quantum-icon="pencil-brush"] :global(path) {
+		transform-origin: 116px 311px; animation: sketch var(--motion);
+	}
+	.playing[data-quantum-icon="pencil-brush"] :global(path:nth-child(n+3)) { transform-origin: 130px 311px; animation-name: paint; }
+	@keyframes mesh { to { transform: rotate(360deg); } }
+	@keyframes tighten { 24%, 68% { transform: rotate(-14deg); } 46% { transform: rotate(7deg); } }
+	@keyframes orbit { 35% { transform: translateY(-9%) rotate(18deg); } 70% { transform: rotate(-7deg); } }
+	@keyframes open-book { 46% { transform: perspective(100px) rotateY(-36deg) rotate(-9deg); } }
+	@keyframes charge { 22% { transform: scale(.82); } 48% { transform: scale(1.22) rotate(7deg); filter: drop-shadow(0 0 3px #ffb12c); } }
+	@keyframes current { from { stroke-dashoffset: 12; } 15%, 85% { opacity: 1; } to { stroke-dashoffset: -100; } }
+	@keyframes dial { 24% { transform: rotate(-68deg); } 60% { transform: rotate(34deg); } 82% { transform: rotate(-7deg); } }
+	@keyframes sketch { 36% { transform: rotate(-12deg); } 70% { transform: rotate(3deg); } }
+	@keyframes paint { 52% { transform: translateY(-5%) rotate(9deg); } }
+</style>

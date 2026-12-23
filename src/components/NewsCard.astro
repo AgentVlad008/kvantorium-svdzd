@@ -1,0 +1,50 @@
+---
+// Карточка новости: фото, метка квантума, заголовок, дата. Кликабельна целиком.
+import { Image } from "astro:assets";
+import NewsCover from "./NewsCover.astro";
+import { formatDate, type News } from "../lib/content";
+import { url } from "../lib/url";
+
+interface Props {
+	item: News;
+	quantumTitle?: string;
+	level?: 2 | 3; // уровень заголовка: 2 на страницах-списках, 3 в секциях
+}
+
+const { item, quantumTitle, level = 3 } = Astro.props;
+const Heading = level === 2 ? "h2" : "h3";
+const { title, date, cover, coverAlt } = item.data;
+---
+
+<article class="card card-clickable news-card h-100 overflow-hidden">
+	{
+		cover ? (
+			<Image src={cover} alt={coverAlt ?? ""} widths={[400, 800]} sizes="(min-width: 992px) 424px, 100vw" class:list={["news-card__cover", {"news-card__poster": cover.width === cover.height}]} />
+		) : (
+			<NewsCover id={item.id} quantum={item.data.quantum} />
+		)
+	}
+	<div class="card-body d-flex flex-column align-items-center text-center">
+		{quantumTitle && <span class="badge text-bg-primary text-caption mb-4">{quantumTitle}</span>}
+		<Heading class="h4 mb-4">
+			<a class="stretched-link" href={url(`/novosti/${item.id}/`)}>{title}</a>
+		</Heading>
+		<time class="small text-body-secondary mt-auto" datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
+	</div>
+</article>
+
+<style>
+	.news-card__cover {
+		display: block;
+		flex-shrink: 0;
+		background: #eae8e1;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
+	}
+	.news-card__poster {
+		object-fit: contain;
+		background: #eae8e1;
+	}
+</style>

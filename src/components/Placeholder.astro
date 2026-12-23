@@ -1,0 +1,26 @@
+---
+// Серая заглушка вместо фото/карты, пока нет настоящих материалов.
+interface Props {
+	label: string;
+	ratio?: string; // соотношение сторон, например "4 / 3"
+	class?: string;
+}
+
+const { label, ratio = "4 / 3", class: className } = Astro.props;
+---
+
+<div class:list={["placeholder-box", className]} style={`aspect-ratio: ${ratio}`} role="img" aria-label={label}>
+	<span class="small" aria-hidden="true">{label}</span>
+</div>
+
+<style>
+	.placeholder-box {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: var(--kv-space-4);
+		background: var(--kv-gray-100);
+		color: var(--kv-gray-700);
+		text-align: center;
+	}
+</style>

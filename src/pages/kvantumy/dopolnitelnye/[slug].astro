@@ -1,0 +1,49 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import PageHeader from "../../../components/PageHeader.astro";
+import ArrowLink from "../../../components/ArrowLink.astro";
+import MentorCard from "../../../components/MentorCard.astro";
+import { extraClasses } from "../../../data/extraClasses";
+import schedule from "../../../data/schedule-2026-27.json";
+import { getMentors } from "../../../lib/content";
+import { url } from "../../../lib/url";
+
+export function getStaticPaths() {
+	return extraClasses.map(course => ({ params: { slug: course.slug }, props: { course } }));
+}
+interface Props { course: (typeof extraClasses)[number] }
+const { course } = Astro.props;
+const { id, title, lead, example } = course;
+const mentor = (await getMentors()).find(m => m.id === course.mentor);
+if (!mentor) throw new Error(course.mentor);
+const rooms = [...new Set(schedule[id].map(group => group.room))];
+---
+<BaseLayout title={`${title} — Кванториум СвДЖД`} description={lead}>
+	<div class="course-heading">
+		<PageHeader title={title} lead={lead} crumbs={[{label:"Квантумы", href:url("/kvantumy/")}, {label:title}]} />
+	</div>
+	<section class="section section-tight" aria-label="Дополнительное занятие">
+		<div class="container">
+			<div class="row gy-5">
+				<div class="col-12 col-lg-8">
+					<div class="glass-panel h-100">
+						<h2 class="h4">Попробуй сам</h2>
+						<p class="lead">{example}</p>
+						<hr class="my-5" />
+						<p>Для тех, кто уже занимается в одном из квантумов.</p>
+						<p class="mb-2">Кабинет {rooms.join(", ")}{id === "english" && " · Первое полугодие"}</p>
+						<ArrowLink href={url(`/raspisanie/#${id}`)}>Расписание занятий</ArrowLink>
+					</div>
+				</div>
+				<aside class="col-12 col-lg-4 glass-teacher" aria-label="Преподаватель">
+					<MentorCard mentor={mentor} level={2} quantumTitle="Преподаватель" />
+				</aside>
+			</div>
+			<ArrowLink class="mt-6" back href={url("/kvantumy/#dopolnitelnye-zanyatiya")}>Все дополнительные занятия</ArrowLink>
+		</div>
+	</section>
+</BaseLayout>
+<style>
+	.glass-teacher :global(.mentor-card) { height:100%; display:flex; flex-direction:column; justify-content:center; }
+	.course-heading :global(h1) { font-size:clamp(1.45rem, 6vw, 3.3rem); }
+</style>

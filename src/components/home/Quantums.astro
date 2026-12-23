@@ -1,0 +1,36 @@
+---
+// Квантумы: восемь направлений на сетке главной.
+import ArrowLink from "../ArrowLink.astro";
+import QuantumGrid from "../QuantumGrid.astro";
+import SectionHeader from "../SectionHeader.astro";
+import { getQuantums } from "../../lib/content";
+import { url } from "../../lib/url";
+
+const quantums = await getQuantums();
+---
+
+<section id="kvantumy" class="section position-relative" aria-labelledby="kvantumy-title">
+	<div class="container">
+		<SectionHeader
+			id="kvantumy-title"
+			title="Квантумы"
+			lead="Восемь направлений — выбери своё"
+		>
+			<p slot="note" class="quantums__note text-body-secondary mt-2 mb-0">
+				Для тех, кто уже учится в Кванториуме, есть дополнительные занятия по техническому английскому, технической математике, квантошахматам и созданию презентаций.
+			</p>
+			<ArrowLink slot="actions" href={url("/kvantumy/")}>Квантумы и дополнительные занятия</ArrowLink>
+		</SectionHeader>
+		<QuantumGrid items={quantums} editorial />
+	</div>
+</section>
+
+<style>
+	.container {
+		position: relative;
+	}
+
+	.quantums__note {
+		max-width: 62ch;
+	}
+</style>

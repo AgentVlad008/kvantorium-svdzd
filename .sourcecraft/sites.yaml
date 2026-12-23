@@ -1,0 +1,5 @@
+# SourceCraft Sites: откуда брать готовый сайт.
+# Сайт собирает CI (ci.yaml) и кладёт готовые файлы в папку dist ветки release.
+site:
+  root: dist
+  ref: release

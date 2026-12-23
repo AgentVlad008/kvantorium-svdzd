@@ -1,0 +1,329 @@
+---
+// Шапка: лого · меню · «Записаться» · РЖД. На телефоне: лого, РЖД, бургер.
+import ScrollTrack from "./home/ScrollTrack.astro";
+import Logo from "./Logo.astro";
+import RzdLogo from "./RzdLogo.astro";
+import mark from "../assets/logos/kvantorium-mark.svg";
+import { enrollHref, isActive, mainNav } from "../data/navigation";
+import { url } from "../lib/url";
+
+interface Props {
+	glass?: boolean;
+}
+
+const { glass = false } = Astro.props;
+const path = Astro.url.pathname;
+---
+
+<header class:list={["site-header", glass && "site-header--glass"]}>
+	<nav class="navbar navbar-expand-xl" aria-label="Главное меню">
+		<div class="container">
+			<a class:list={["navbar-brand", !glass && "me-6"]} href={url("/")}>
+				{glass && <img class="site-header__mark" src={mark.src} width={mark.width} height={mark.height} alt="" />}
+				<Logo />
+			</a>
+
+			<!-- В коде РЖД и бургер идут ДО меню: так после бургера Tab попадает в меню.
+			     На десктопе блок с РЖД переносится вправо через order-xl-last. -->
+			<div class="d-flex align-items-center gap-4 ms-auto ms-xl-6 order-xl-last">
+				<span class="d-flex d-xl-none"><RzdLogo size={44} /></span>
+				<span class="d-none d-xl-inline-flex"><RzdLogo size={48} /></span>
+				<button
+					class="navbar-toggler"
+					type="button"
+					data-bs-toggle="collapse"
+					data-bs-target="#main-nav"
+					aria-controls="main-nav"
+					aria-expanded="false"
+					aria-label="Открыть меню"
+				>
+					<span class="navbar-toggler-icon"></span>
+				</button>
+			</div>
+
+			<div class="collapse navbar-collapse" id="main-nav">
+				<ul class="navbar-nav mx-xl-auto gap-xl-2">
+					{
+						mainNav.map((item) => (
+							<li class="nav-item">
+								<a
+									class:list={["nav-link", { active: isActive(path, item.href) }]}
+									href={item.href}
+									aria-current={path === item.href ? "page" : isActive(path, item.href) ? "location" : undefined}
+								>
+									{item.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+				<button type="button" hidden class="preferences-open" data-passport aria-haspopup="dialog" aria-controls="passport" aria-label="Паспорт путешественника" title="Паспорт путешественника">
+					<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+						<rect x="4" y="2" width="16" height="20" rx="3"/><circle cx="12" cy="10" r="4.3"/>
+						<path d="M8 10h8M12 6q-4 4 0 8 4-4 0-8M9 18h6"/>
+					</svg>
+					<span class="d-xl-none">Паспорт путешественника</span>
+				</button>
+				<button type="button" hidden class="preferences-open" data-preferences aria-haspopup="dialog" aria-controls="preferences" aria-label="Настройки сайта" title="Настройки сайта">
+					<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none" aria-hidden="true">
+						<path d="M3 5h3m5 0h10M3 12h10m5 0h3M3 19h4m5 0h9"/>
+						<circle cx="8.5" cy="5" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="19" r="2.5"/>
+					</svg>
+					<span class="d-xl-none">Настройки сайта</span>
+				</button>
+				<a class="btn btn-primary site-header__enroll" href={enrollHref}>Записаться</a>
+			</div>
+			<ScrollTrack />
+		</div>
+	</nav>
+</header>
+
+<script>
+	// Из JS Bootstrap берём только раскрытие меню (бургер)
+	import Collapse from "bootstrap/js/dist/collapse";
+
+	const toggler = document.querySelector<HTMLButtonElement>(".site-header .navbar-toggler");
+	const menu = document.getElementById("main-nav");
+	menu?.addEventListener("show.bs.collapse", () => toggler?.setAttribute("aria-label", "Закрыть меню"));
+	menu?.addEventListener("hide.bs.collapse", () => toggler?.setAttribute("aria-label", "Открыть меню"));
+	menu?.addEventListener("click", (event) => {
+		const target = event.target;
+		const link = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
+		if (target instanceof Element && target.closest("[data-passport]") && menu.classList.contains("show")) {
+			Collapse.getInstance(menu)?.hide();
+			document.querySelector("#passport")?.addEventListener("close", () => toggler?.focus({preventScroll:true}), {once:true});
+		}
+		if (link?.pathname === location.pathname && link.search === location.search && menu.classList.contains("show")) {
+			Collapse.getInstance(menu)?.hide();
+		}
+	});
+	toggler?.closest("header")?.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && menu?.classList.contains("show")) {
+			Collapse.getInstance(menu)?.hide();
+			toggler.focus({ preventScroll: true });
+		}
+	});
+</script>
+
+<style>
+	.preferences-open {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: .6rem;
+		background: transparent;
+		color: inherit;
+		border: 0;
+		border-radius: 12px;
+		min-height: 44px;
+		min-width: 44px;
+		padding: 0;
+		margin-right: .5rem;
+		font-weight: 500;
+	}
+	.preferences-open:hover { color: var(--kv-red); background: #dc19190c; }
+
+	.site-header { --mark-radius: 0.375rem; }
+	@media (min-width: 576px) {
+		.site-header { --mark-radius: 0.46875rem; }
+	}
+	@media (max-width: 375px) {
+		.site-header { --mark-radius: 0.328125rem; }
+	}
+	.site-header {
+		background: var(--kv-white);
+		border-bottom: var(--kv-border);
+	}
+
+	.navbar {
+		padding-block: var(--kv-space-4);
+	}
+
+	.site-header--glass {
+		--glass-fill: #f3e5e1;
+		--glass-filter: none;
+		--glass-edge: 1px solid rgb(255 247 242 / 0.85);
+		--glass-shadow: 0 5px 16px rgb(89 47 62 / 0.09);
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 1020;
+		background: transparent;
+		border: 0;
+	}
+
+	.site-header--glass .navbar {
+		padding-block: 0.5rem;
+	}
+
+	.site-header--glass .navbar > .container {
+		position: relative;
+		isolation: isolate;
+		min-height: 3.75rem;
+		padding-block: 0.25rem;
+		border-radius: 1.25rem;
+	}
+
+	.site-header--glass .navbar > .container::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		background: var(--glass-fill);
+		border: var(--glass-edge);
+		box-shadow: var(--glass-shadow);
+		-webkit-backdrop-filter: var(--glass-filter);
+		backdrop-filter: var(--glass-filter);
+		pointer-events: none;
+	}
+
+	.site-header--glass .navbar-brand {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.site-header__mark {
+		width: 2.5rem;
+		height: auto;
+	}
+
+	@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+		.site-header--glass {
+			--glass-fill: linear-gradient(145deg, rgb(251 239 233 / 0.86), rgb(238 220 219 / 0.74));
+			--glass-filter: blur(16px) saturate(115%);
+		}
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.site-header--glass {
+			--glass-fill: #f3e5e1;
+			--glass-filter: none;
+		}
+	}
+
+	.navbar-brand {
+		padding: 0;
+	}
+
+	/* Меню: Golos Text Medium 16/20, зона нажатия 44 px */
+	.nav-link {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: var(--kv-space-3) var(--kv-space-3);
+		font-weight: 500;
+		line-height: 1.25rem;
+		color: var(--kv-black);
+		white-space: nowrap;
+	}
+
+	.nav-link:hover {
+		color: var(--kv-red);
+		text-decoration: none;
+	}
+
+	.nav-link.active {
+		color: var(--kv-red);
+		text-decoration: underline;
+		text-underline-offset: 0.35em;
+	}
+
+	@media (min-width: 1200px) and (max-width: 1399.98px) {
+		.navbar .navbar-nav {gap:0 !important}
+		.navbar .navbar-nav .nav-link {padding-inline:6px}
+		.preferences-open {margin-right:0}
+	}
+
+	@media (min-width: 1200px) {
+		:global(.home-effects) .site-header__enroll {
+			--bs-btn-bg: transparent;
+			--bs-btn-color: var(--kv-black);
+			--bs-btn-border-color: rgb(35 31 32 / .26);
+		}
+	}
+
+	.navbar-toggler {
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 1px solid var(--kv-gray-300);
+		border-radius: var(--kv-radius-button);
+	}
+
+	/* Bootstrap убирает рамку у бургера — возвращаем видимый фокус */
+	.navbar-toggler:focus {
+		box-shadow: none;
+	}
+
+	.navbar-toggler:focus-visible {
+		outline: 2px solid var(--kv-red);
+		outline-offset: 2px;
+	}
+
+	/* Телефон и планшет (до 1200): меню раскрывается списком под шапкой — в одну строку оно не помещается */
+	@media (max-width: 1199.98px) {
+		.navbar-collapse {
+			margin-top: var(--kv-space-4);
+			padding-top: var(--kv-space-2);
+			border-top: var(--kv-border);
+		}
+
+		.nav-link {
+			padding-inline: 0;
+		}
+
+		.site-header__enroll {
+			width: 100%;
+			margin-block: var(--kv-space-4) var(--kv-space-2);
+		}
+
+		.site-header--glass .navbar-collapse.show {
+			max-height: calc(100dvh - 5.5rem);
+			overflow-y: auto;
+		}
+
+		.site-header--glass .navbar-collapse {
+			position: absolute;
+			inset: calc(100% + 0.375rem) 0 auto;
+			margin: 0;
+			padding-inline: 1rem;
+			border: var(--glass-edge);
+			border-radius: inherit;
+			background: var(--glass-fill);
+			box-shadow: var(--glass-shadow);
+			-webkit-backdrop-filter: var(--glass-filter);
+			backdrop-filter: var(--glass-filter);
+		}
+	}
+
+	@media (max-width: 575.98px) {
+		.site-header--glass .navbar > .container {
+			width: calc(100% - 1rem);
+			padding-inline: 0.5rem;
+			border-radius: 1rem;
+		}
+
+		.site-header--glass .navbar-brand {
+			margin-inline-end: 0.5rem;
+		}
+
+		.site-header__mark {
+			width: 2rem;
+		}
+	}
+
+	@media (max-width: 375px) {
+		.site-header--glass .navbar-brand {
+			gap: 0.375rem;
+		}
+
+		.site-header__mark {
+			width: 1.75rem;
+		}
+
+		.site-header--glass .navbar-brand + div {
+			gap: 0.375rem !important;
+		}
+	}
+</style>

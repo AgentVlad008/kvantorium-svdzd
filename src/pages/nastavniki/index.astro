@@ -1,0 +1,30 @@
+---
+// Список наставников.
+import MentorGrid from "../../components/MentorGrid.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getMentors } from "../../lib/content";
+
+const mentors = await getMentors();
+---
+
+<BaseLayout title="Наставники и администрация — Кванториум СвДЖД" description="Команда детского технопарка «Кванториум» СвДЖД.">
+	<div class="team-header">
+		<PageHeader title="Наставники и администрация" lead="Руководитель технопарка и педагоги, которые ведут занятия." crumbs={[{ label: "Наставники и администрация" }]} />
+	</div>
+	<section class="section section-tight" aria-label="Все наставники">
+		<div class="container">
+			<MentorGrid items={mentors} level={2} />
+			<p class="mt-7 mb-0 text-center small"><a href="https://dzdekb.rzd.ru/dopolnitelno">Педагогический состав на сайте СвДЖД</a></p>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	@media (max-width: 375px) {
+		.team-header :global(.page-header__title) {
+			font-size: 1.625rem;
+			line-height: 1.25;
+		}
+	}
+</style>

@@ -1,0 +1,72 @@
+---
+// Каталог использует равные карточки, главная — сетку из макета.
+import QuantumQuiz from "./QuantumQuiz.astro";
+import QuantumCard from "./QuantumCard.astro";
+import type { Quantum } from "../lib/content";
+
+interface Props {
+	level?: 2 | 3; // уровень заголовков карточек
+	items: Quantum[];
+	editorial?: boolean;
+}
+
+const { items, level = 3, editorial = false } = Astro.props;
+---
+
+<ul class:list={["list-unstyled mb-0", editorial ? "quantum-grid" : "row gy-5"]}>
+	{
+		items.map((quantum) => (
+			<li class:list={[!editorial && "col-12 col-sm-6 col-lg-3"]}>
+				<QuantumCard quantum={quantum} level={level} />
+			</li>
+		))
+	}
+</ul>
+<QuantumQuiz items={items} />
+
+<style>
+	.quantum-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--kv-space-4);
+	}
+
+	.quantum-grid > li {
+		grid-column: span 2;
+	}
+
+	.quantum-grid > li:is(:first-child, :nth-child(8)) {
+		grid-column: 1 / -1;
+	}
+
+	@media (max-width: 389.98px) {
+		.quantum-grid > li { grid-column: 1 / -1; }
+	}
+
+	@media (min-width: 768px) {
+		.quantum-grid { column-gap: var(--kv-space-5); }
+	}
+
+	@media (min-width: 992px) {
+		.quantum-grid {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+			gap: var(--kv-space-5);
+		}
+
+		.quantum-grid > li {
+			grid-column: span 4;
+		}
+
+		.quantum-grid > li:is(:first-child, :nth-child(5), :nth-child(7)) {
+			grid-column: span 5;
+		}
+
+		.quantum-grid > li:is(:nth-child(2), :nth-child(6)) {
+			grid-column: span 3;
+		}
+
+		.quantum-grid > li:nth-child(8) {
+			grid-column: span 7;
+		}
+	}
+</style>

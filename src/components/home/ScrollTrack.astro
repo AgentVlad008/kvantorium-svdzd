@@ -1,0 +1,76 @@
+---
+import train from "../../assets/illustrations/icons/locomotive-overhead.svg";
+---
+<div class="scroll-track" aria-hidden="true">
+	<img src={train.src} width="34" height="11" alt="" />
+</div>
+
+<script>
+	const track = document.querySelector<HTMLElement>(".scroll-track");
+	const content = document.querySelector<HTMLElement>(".site-content");
+	const header = track?.closest("header");
+	if (track && content && header) {
+		// Конечная станция — место, где шапка открепляется перед подвалом.
+		let end = 1;
+		let width = 0;
+		function measure() {
+			width = track!.clientWidth;
+			end = Math.min(document.documentElement.scrollHeight - innerHeight,
+				content!.getBoundingClientRect().height - header!.getBoundingClientRect().height);
+			render();
+		}
+		function render() {
+			const progress = Math.min(1, Math.max(0, scrollY / Math.max(1, end)));
+			track!.style.setProperty("--progress", progress.toString());
+			track!.style.setProperty("--train-x", `${width * progress}px`);
+		}
+		window.addEventListener("scroll", render, { passive: true });
+		window.addEventListener("resize", measure);
+		window.addEventListener("pageshow", measure);
+		const observer = new ResizeObserver(measure);
+		observer.observe(content);
+		observer.observe(header);
+		observer.observe(track);
+		measure();
+	}
+</script>
+
+<style>
+	/* Полная высота поезда, чтобы WebKit не обрезал его до толщины линии. */
+	.scroll-track {
+		--progress: 0;
+		position: absolute;
+		inset: auto 28px -4px;
+		height: 11px;
+		pointer-events: none;
+	}
+	.scroll-track::before, .scroll-track::after {
+		content: "";
+		position: absolute;
+		inset: 4px 0;
+		border-radius: 4px;
+		background: #552a4226;
+	}
+	.scroll-track::after {
+		background: #d71920;
+		transform: scaleX(var(--progress));
+		transform-origin: left;
+	}
+	img {
+		position: absolute;
+		left: -17px;
+		top: 0;
+		width: 34px;
+		height: 11px;
+		max-width: none;
+		z-index: 1;
+		transform: translate3d(var(--train-x, 0px), 0, 0);
+	}
+	:global(.kv-still) img, :global(.kv-plain) img { display: none; }
+	@media (prefers-reduced-motion: reduce) {
+		img { display: none; }
+	}
+	@media print {
+		.scroll-track { display: none; }
+	}
+</style>

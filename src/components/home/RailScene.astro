@@ -1,0 +1,564 @@
+---
+import trainArt from "../../assets/illustrations/icons/locomotive-overhead.svg";
+
+const routes = Astro.props.inner ? ["main"] : ["main", "branch", "connector"];
+const trainWidth = 54;
+const trainHeight = trainWidth * trainArt.height / trainArt.width;
+---
+
+<svg class="page-rail" data-page-rail aria-hidden="true" focusable="false" preserveAspectRatio="none">
+	<defs>
+		<linearGradient id="headlamp"><stop stop-color="#ffcf67" stop-opacity=".85"/><stop offset="1" stop-color="#ffedaa" stop-opacity="0"/></linearGradient>
+		<radialGradient id="lantern"><stop stop-color="#fffad5"/><stop offset=".32" stop-color="#ffbf48" stop-opacity=".8"/><stop offset="1" stop-color="#ffbf48" stop-opacity="0"/></radialGradient>
+	</defs>
+	<g data-rail-details></g>
+	{routes.map((route) => (
+		<g class:list={[route !== "main" && "page-rail__secondary"]} data-rail-route={route}>
+			<defs><path id={`page-rail-${route}`} data-rail-path /></defs>
+			<use href={`#page-rail-${route}`} class="page-rail__edge" />
+			<use href={`#page-rail-${route}`} class="page-rail__bed" />
+			<path class="page-rail__sleepers" data-rail-sleepers />
+			<g data-rail-train visibility="hidden">
+				<g class="map-light">
+					<path d="M24 -4L82 -19V19L24 4Z" fill="url(#headlamp)" opacity=".55"/>
+					<path d="M24 -4L74 -10V-1L24 -1ZM24 4L74 10V1L24 1Z" fill="url(#headlamp)"/>
+					<circle cx="26" r="9" fill="url(#lantern)"/>
+				</g>
+				<image href={trainArt.src} x={-trainWidth / 2} y={-trainHeight / 2} width={trainWidth} height={trainHeight} />
+			</g>
+		</g>
+	))}
+</svg>
+<div class="rail-engines" aria-hidden="true">
+	{routes.map((route) => (
+		<svg data-engine={route} class:list={["rail-engine",route !== "main" && "page-rail__secondary"]} viewBox="-28 -20 112 40">
+
+		</svg>
+	))}
+</div>
+
+<script>
+	import { positionIslands } from "./terrain-layout";
+	import { routeAroundText, type RailObstacle } from "./rail-path";
+
+	type Stop = readonly [heading: string, vertical: number, wide: number, narrow: number];
+	type Point = { x: number; y: number };
+	type RailSample = Point & { distance: number };
+	type EntryTravel = RailSample & { exitPace: number };
+	type RailGeometry = { path: SVGPathElement; length: number; samples: RailSample[] };
+
+	const connectorEnd = [
+		["mentors-title", 0.29, 0.38, 0.34],
+		["mentors-title", 0.83, 0.47, 0.47],
+		["steps-title", 0.34, 0.4, 0.5],
+		["steps-title", 0.83, 0.27, 0.37],
+		["contacts-title", 0.32, 0.02, 0.2],
+		["contacts-title", 0.77, -0.1, -0.12],
+	] satisfies Stop[];
+
+	const lines = {
+		main: [
+			["hero-title", 0.11, 1.055, 1.09],
+			["hero-title", 0.35, 0.94, 0.93],
+			["hero-title", 0.48, 0.925, 0.88],
+			["hero-title", 0.75, 0.71, 0.64],
+			["kvantumy-title", 0.12, 0.6, 0.51],
+			["kvantumy-title", 0.37, 0.69, 0.53],
+			["kvantumy-title", 0.81, 0.42, 0.49],
+			["about-title", 0.22, 0.44, 0.84],
+			["about-title", 0.76, 0.58, 0.9],
+			["news-title", 0.26, 0.66, 0.965],
+			["news-title", 0.66, 0.57, 0.965],
+			["news-title", 0.91, 0.53, 0.6],
+			["mentors-title", 0.31, 0.71, 0.51],
+			["mentors-title", 0.77, 0.57, 0.53],
+			["steps-title", 0.41, 0.72, 0.92],
+			["contacts-title", 0.15, 0.77, 0.89],
+			["contacts-title", 0.81, 1.1, 1.15],
+		],
+		branch: [
+			["kvantumy-title", 0.74, -0.11, -0.14],
+			["about-title", 0.04, 0.17, 0.17],
+			["about-title", 0.58, 0.18, 0.08],
+			["about-title", 0.91, 0.12, 0.035],
+			["news-title", 0.24, 0.035, 0.035],
+			["news-title", 0.66, 0.07, -0.12],
+			["mentors-title", 0.23, 0.19, -0.09],
+			["mentors-title", 0.72, -0.1, -0.13],
+		],
+		connector: [
+			["about-title", 0.48, 1.08, 1.12],
+			["about-title", 0.83, 0.78, 0.7],
+			["news-title", 0.17, 0.52, 0.52],
+			["news-title", 0.72, 0.45, 0.5],
+			...connectorEnd,
+		],
+	} satisfies Record<string, Stop[]>;
+	const narrowConnector = [
+		["news-title", 0.78, -0.12, -0.14],
+		["news-title", 0.94, 0.1, 0.09],
+		["mentors-title", 0.3, 0.15, 0.15],
+		["mentors-title", 0.72, 0.18, 0.16],
+		["mentors-title", 0.95, 0.22, 0.17],
+		...connectorEnd.slice(2),
+	] satisfies Stop[];
+	const viewportProgress = { main: 0.44, branch: 0.62, connector: 0.28 };
+	const rail = document.querySelector<SVGSVGElement>("[data-page-rail]");
+	const details = rail?.querySelector<SVGGElement>("[data-rail-details]");
+	const main = rail?.closest("main");
+	const heroArt = main?.querySelector<HTMLImageElement>(".hero__art");
+	const header = document.querySelector<HTMLElement>(".site-header--glass");
+	const engines = main?.querySelector<HTMLElement>(".rail-engines");
+	const mobile = window.matchMedia("(max-width: 767.98px)");
+	const narrowLayout = window.matchMedia("(max-width: 991.98px)");
+	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+	function curve(points: Point[]) {
+		const head = points[0];
+		let d = `M ${head.x} ${head.y}`;
+		for (let i = 1; i < points.length; i++) {
+			const a = points[i - 1];
+			const b = points[i];
+			const before = points[i - 2] ?? a;
+			const after = points[i + 1] ?? b;
+			d += ` C ${a.x + (b.x - before.x) / 5.5} ${a.y + (b.y - before.y) / 5.5}`
+				+ ` ${b.x - (after.x - a.x) / 5.5} ${b.y - (after.y - a.y) / 5.5} ${b.x} ${b.y}`;
+		}
+		return d;
+	}
+
+	function measureText(main: HTMLElement, top: number, left: number) {
+		const clearance = mobile.matches ? 19 : 23;
+		const turnClearance = clearance + 6;
+		const obstacles: RailObstacle[] = [];
+		const bare: RailObstacle[] = [];
+		const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+		const range = document.createRange();
+		while (walker.nextNode()) {
+			const node = walker.currentNode;
+			const element = node.parentElement;
+			if (!node.textContent?.trim() || !element || element.closest("svg, script, style, [data-pin], dialog")) continue;
+			range.selectNodeContents(node);
+			const box = range.getBoundingClientRect();
+			if (!box.width || !box.height) continue;
+			if (!element.closest(".glass-panel, .card, .mentor-card, .btn, .step__number")) {
+				for (const line of range.getClientRects()) {
+					bare.push({ left: line.left - left, right: line.right - left, top: line.top - top, bottom: line.bottom - top });
+				}
+			}
+			obstacles.push({
+				left: box.left - left - (mobile.matches && box.left - left <= 24 ? 6 : clearance),
+				right: box.right - left + (mobile.matches && box.right - left >= main.clientWidth - 24 ? 6 : clearance),
+				top: box.top - top - turnClearance,
+				bottom: box.bottom - top + turnClearance,
+			});
+		}
+		if (heroArt) {
+			const box = heroArt.getBoundingClientRect();
+			bare.push({ left: box.left - left, right: box.right - left, top: box.top - top + box.height * .28, bottom: box.bottom - top });
+		}
+		return { obstacles, bare };
+	}
+
+	function atDistance(samples: RailSample[], distance: number) {
+		const i = Math.min(Math.floor(distance / 8), samples.length - 2);
+		const a = samples[i], b = samples[i + 1];
+		const t = (distance - a.distance) / (b.distance - a.distance || 1);
+		return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+	}
+
+	function distanceAtHeight(samples: RailSample[], y: number) {
+		let left = 0;
+		let right = samples.length - 1;
+		while (right - left > 1) {
+			const middle = (left + right) >> 1;
+			if (samples[middle].y < y) left = middle;
+			else right = middle;
+		}
+		const a = samples[left];
+		const b = samples[right];
+		return a.distance + (b.distance - a.distance) * (y - a.y) / (b.y - a.y || 1);
+	}
+
+	function findAnchors(stops: Stop[]) {
+		return stops.flatMap(([heading, vertical, wide, narrow]) => {
+			const section = document.getElementById(heading)?.closest("section");
+			return section ? [{ section, vertical, wide, narrow }] : [];
+		});
+	}
+
+	function pointOnRail(route: RailGeometry, y: number) {
+		return atDistance(route.samples, distanceAtHeight(route.samples, y));
+	}
+
+	function platform(route: RailGeometry, y: number, width: number, obstacles: RailObstacle[]) {
+		if (!route.length) return "";
+		const scale = mobile.matches ? 0.8 : 1;
+		for (const offset of [0, -42, 42, -84, 84]) {
+			const center = y + offset;
+			if (center <= route.samples[0].y + 22 || center >= route.samples.at(-1)!.y - 22) continue;
+			const point = pointOnRail(route, center);
+			const back = pointOnRail(route, center - 12);
+			const ahead = pointOnRail(route, center + 12);
+			const angle = Math.atan2(ahead.y - back.y, ahead.x - back.x);
+			if (narrowLayout.matches && Math.abs(ahead.x + back.x - 2 * point.x) > 1.2) continue;
+			const spacing = narrowLayout.matches ? 20 : 13;
+			for (const side of [-1, 1]) {
+				const x = point.x - Math.sin(angle) * spacing * side * scale;
+				const y = point.y + Math.cos(angle) * spacing * side * scale;
+				if (x < 18 || x > width - 18) continue;
+				if (obstacles.some(box => box.left < x + 17 && box.right > x - 17 && box.top < y + 20 && box.bottom > y - 20)) continue;
+				return `<g data-rail-station transform="translate(${x} ${y}) rotate(${angle * 180 / Math.PI}) scale(${scale})">
+					<rect x="-18" y="-3.5" width="36" height="7" rx="1.5" fill="#f3e5e1" stroke="#ad7c8b"/>
+					<rect x="-9" y="-5.5" width="18" height="8" rx="2" fill="#b48792"/>
+					<path d="M-16 0h4m24 0h4" stroke="#ad7c8b"/>
+					<g class="map-light" fill="url(#lantern)"><circle cx="-14" r="10"/><circle cx="14" r="10"/></g>
+				</g>`;
+			}
+		}
+		return "";
+	}
+
+	function signal(x: number, y: number) {
+		return `<g transform="translate(${x} ${y})">
+			<rect x="-3.5" y="-3.5" width="7" height="7" rx="2" fill="#795363"/>
+			<circle cx="0" cy="0" r="2" fill="#79ac8b" data-rail-signal data-x="${x}" data-y="${y}"/>
+		</g>`;
+	}
+
+	function crossing(first: RailGeometry, second: RailGeometry, width: number, obstacles: RailObstacle[], boundary: number) {
+		if (!first.length || !second.length) return "";
+		const start = Math.max(first.samples[0].y, second.samples[0].y) + 32;
+		const end = Math.min(first.samples.at(-1)!.y, second.samples.at(-1)!.y) - 32;
+		const difference = (y: number) => pointOnRail(first, y).x - pointOnRail(second, y).x;
+		for (let y = start; y < end; y += 14) {
+			const before = difference(y - 28);
+			const after = difference(y + 28);
+			if (before * after >= 0 || Math.min(Math.abs(before), Math.abs(after)) < 14) continue;
+			const center = y - 28 + 56 * before / (before - after);
+			const x = pointOnRail(first, center).x;
+			if (x < 22 || x > width - 22) continue;
+			if (obstacles.some(box => box.left < x + 17 && box.right > x - 17 && box.top < center + 18 && box.bottom > center - 18)) continue;
+			const guards = [first, second].map(route => {
+				const a = pointOnRail(route, center - 8);
+				const b = pointOnRail(route, center + 8);
+				const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+				return `<path d="M-14 -3h28m-28 6h28" transform="rotate(${angle})" stroke="#956578" stroke-width="1.35"/>`;
+			});
+			return `<g data-rail-crossing="diamond"><g transform="translate(${x} ${center})">${guards.join("")}</g>${signal(x + 19, center + 3)}</g>`;
+		}
+
+		// Mark the first turnout when both lines already share a stretch of track.
+		for (let y = start; y < end - 54; y += 6) {
+			if (Math.abs(difference(y)) > 5 || Math.abs(difference(y + 48)) > 5) continue;
+			const x = pointOnRail(first, y).x;
+			if (x < 30 || x > width - 30) continue;
+			if (obstacles.some(box => box.left < x + 24 && box.right > x - 24 && box.top < y + 16 && box.bottom > y - 16)) continue;
+			return `<g data-rail-crossing="merge">${signal(x + 15, y)}</g>`;
+		}
+
+		// In the narrow layout the turnout connects two separate lines in the gap between sections.
+		const offsets = [0];
+		for (let distance = 16; distance <= 144; distance += 16) offsets.push(-distance, distance);
+		for (const offset of offsets) {
+			const y = boundary + offset;
+			if (y < start + 30 || y > end - 30) continue;
+			const a = pointOnRail(second, y - 22);
+			const b = pointOnRail(first, y + 22);
+			const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x);
+			if (right - left > Math.min(290, width * .72) || right - left < 40 || left > width - 30 || right < 30) continue;
+			if (obstacles.some(box => box.left < right + 8 && box.right > left - 8 && box.top < b.y + 8 && box.bottom > a.y - 8)) continue;
+			const d = `M ${a.x} ${a.y} C ${a.x} ${y + 10} ${b.x} ${y - 10} ${b.x} ${b.y}`;
+			return `<g data-rail-crossing="switch" opacity=".8">
+				<path d="${d}" stroke="#bb8393" stroke-width="7"/>
+				<path d="${d}" stroke="#f0dedc" stroke-width="3"/>
+				<path d="${d}" stroke="#a55b72" stroke-width="1" stroke-dasharray="3 8"/>
+				${signal(Math.min(width - 9, b.x - 12), b.y - 5)}
+			</g>`;
+		}
+		// Если между ветками нет места для стрелки, ставим сигнал у главного пути.
+		for (const offset of offsets) {
+			const y = boundary + offset;
+			if (y <= start || y >= end) continue;
+			const track = pointOnRail(first, y);
+			if (track.x < 0 || track.x > width) continue;
+			for (const x of [track.x - 16, track.x + 16]) {
+				if (x < 10 || x > width - 10) continue;
+				if (!obstacles.some(b => b.left < x + 6 && b.right > x - 6 && b.top < y + 6 && b.bottom > y - 6)) return signal(x, y);
+			}
+		}
+		return "";
+	}
+
+	if (rail && main && engines) {
+		let junctionSignal: SVGCircleElement | null = null;
+		const routes = (Object.keys(lines) as (keyof typeof lines)[]).flatMap((name) => {
+			const group = rail.querySelector(`[data-rail-route="${name}"]`);
+			const path = group?.querySelector<SVGPathElement>("[data-rail-path]");
+			const sleepers = group?.querySelector<SVGPathElement>("[data-rail-sleepers]");
+			const engine = engines.querySelector<SVGSVGElement>(`[data-engine="${name}"]`);
+			const train = group?.querySelector<SVGGElement>("[data-rail-train]");
+			if (!path || !sleepers || !group || !engine || !train) return [];
+
+			const anchors = findAnchors(lines[name]);
+			const narrowAnchors = name === "connector" ? findAnchors(narrowConnector) : anchors;
+			return [{ name, anchors, narrowAnchors, path, sleepers, train, group, engine, length: 0, samples: [] as RailSample[], entryTravel: null as EntryTravel | null }];
+		});
+
+		let mainY = 0;
+		let eco = false;
+		// В оригинальном режиме поезд рисуется внутри своего пути под стеклом.
+		// В экономном перемещаем тот же рисунок в маленький независимый слой.
+		function syncQuality() {
+			const next = document.documentElement.classList.contains("kv-eco");
+			if (next === eco) return;
+			eco = next;
+			for (const { train, group, engine } of routes) {
+				train.removeAttribute("transform");
+				(eco ? engine : group).append(train);
+			}
+			drawTrains();
+		}
+		window.addEventListener("kv-quality", syncQuality);
+		window.addEventListener("kv-display", syncQuality);
+		syncQuality();
+		function drawTrains() {
+			if (!main || !rail) return;
+			const top = eco ? mainY - window.scrollY : main.getBoundingClientRect().top;
+			if (!eco) {
+				const clearance = Math.max(0, (header?.getBoundingClientRect().bottom ?? 0) + 8 - top);
+				rail.style.setProperty("--rail-header-clearance", `${clearance}px`);
+			}
+			const paused = reduced.matches || document.documentElement.matches(".kv-still, .kv-plain");
+			const viewport = window.innerHeight;
+			const scale = mobile.matches ? 0.8 : 1;
+			const halfWheelbase = 15 * scale;
+			const signalX = Number(junctionSignal?.dataset.x);
+			const signalY = Number(junctionSignal?.dataset.y);
+			let crossingOccupied = false;
+			for (const { name, train, engine, length, samples, entryTravel } of routes) {
+				const focus = viewport * viewportProgress[name] - top;
+				if (paused || !length || focus < samples[0].y || focus > samples[samples.length - 1].y) {
+					if (train.getAttribute("visibility") !== "hidden") train.setAttribute("visibility", "hidden");
+					continue;
+				}
+
+				let distance: number;
+				if (entryTravel && focus < entryTravel.y) {
+					const progress = (focus - samples[0].y) / (entryTravel.y - samples[0].y);
+					distance = entryTravel.distance * progress * (1 + (1 - entryTravel.exitPace) * (1 - progress));
+				} else {
+					distance = distanceAtHeight(samples, focus);
+				}
+				const rear = atDistance(samples, Math.max(0, distance - halfWheelbase));
+				const front = atDistance(samples, Math.min(length, distance + halfWheelbase));
+				const x = (rear.x + front.x) / 2;
+				const y = (rear.y + front.y) / 2;
+				const angle = Math.atan2(front.y - rear.y, front.x - rear.x) * 180 / Math.PI;
+				crossingOccupied ||= Math.hypot(x - signalX, y - signalY) < 52;
+				if (train.getAttribute("visibility") !== "visible") train.setAttribute("visibility", "visible");
+				if (eco) engine.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${angle}deg) scale(${scale})`;
+				else train.setAttribute("transform", `translate(${x} ${y}) rotate(${angle}) scale(${scale})`);
+			}
+			const color = crossingOccupied ? "#d35d6d" : "#79ac8b";
+			if (junctionSignal && junctionSignal.getAttribute("fill") !== color) junctionSignal.setAttribute("fill", color);
+		}
+
+		function drawTracks() {
+			if (!main || !rail) return;
+			const { width, height, top, left } = main.getBoundingClientRect();
+			if (!width || !height) return;
+			mainY = top + window.scrollY;
+			rail.setAttribute("viewBox", `0 0 ${width} ${height}`);
+			const { obstacles, bare } = measureText(main, top, left);
+			const artBottom = heroArt ? heroArt.getBoundingClientRect().bottom - top : null;
+
+			for (const route of routes) {
+				const anchors = narrowLayout.matches ? route.narrowAnchors : route.anchors;
+				const points = main.classList.contains("inner-map") ? [
+					{ x: width + 60, y: height * .08 },
+					{ x: width * .81, y: height * .29 },
+					{ x: width * .66, y: height * .56 },
+					{ x: width * .24, y: height * .79 },
+					// Даже при обходе текста путь должен уйти за край или под подвал.
+					{ x: -60, y: height + 48 },
+				] : anchors.map(({ section, vertical, wide, narrow }) => {
+					const rect = section.getBoundingClientRect();
+					return {
+						x: width * (narrowLayout.matches ? narrow : wide),
+						y: rect.top - top + rect.height * vertical,
+					};
+				});
+				if (points.length < 2) continue;
+				route.path.setAttribute("d", curve(points));
+				const length = route.path.getTotalLength();
+				const samples = Array.from({ length: Math.ceil(length / 16) + 1 }, (_, index) =>
+					route.path.getPointAtLength(Math.min(index * 16, length)),
+				);
+				let sample = 1;
+				const start = points[0];
+				const end = points[points.length - 1];
+				const entry = route.name === "main" && artBottom !== null
+					? { x: width + 48, y: artBottom + 28, joinBelow: artBottom + (mobile.matches ? 138 : narrowLayout.matches ? 108 : 154) }
+					: undefined;
+				const bypass = routeAroundText(start, end, (y) => {
+					if (entry && narrowLayout.matches && y < entry.joinBelow + 145) return mobile.matches ? width - 16 : width * .86;
+					while (sample < samples.length - 1 && samples[sample].y < y) sample++;
+					const a = samples[sample - 1];
+					const b = samples[sample];
+					const fraction = Math.max(0, Math.min(1, (y - a.y) / (b.y - a.y || 1)));
+					return a.x + (b.x - a.x) * fraction;
+				}, obstacles, width, entry);
+				const d = bypass?.d ?? curve(entry ? [entry, ...points.filter(point => point.y >= entry.joinBelow)] : points);
+				route.path.setAttribute("d", d);
+				const probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
+				route.samples = [];
+				route.length = 0;
+				let distance = 0;
+				for (const section of bypass?.sections ?? [d]) {
+					probe.setAttribute("d", section);
+					const endDistance = route.length + probe.getTotalLength();
+					while (distance < endDistance) {
+						const { x, y } = probe.getPointAtLength(distance - route.length);
+						route.samples.push({ distance, x, y });
+						distance += 8;
+					}
+					route.length = endDistance;
+				}
+				const last = probe.getPointAtLength(probe.getTotalLength());
+				route.samples.push({ x: last.x, y: last.y, distance: route.length });
+				const tieHalfWidth = mobile.matches ? 5 : 7;
+				let sleepers = "";
+				for (let distance = 10; distance < route.length - 3; distance += mobile.matches ? 10 : 14) {
+					const a = atDistance(route.samples, distance - 3);
+					const b = atDistance(route.samples, distance + 3);
+					const angle = Math.atan2(b.y - a.y, b.x - a.x);
+					const x = (a.x + b.x) / 2;
+					const y = (a.y + b.y) / 2;
+					const dx = Math.sin(angle) * tieHalfWidth;
+					const dy = Math.cos(angle) * tieHalfWidth;
+					sleepers += `M${(x - dx).toFixed(1)} ${(y + dy).toFixed(1)}L${(x + dx).toFixed(1)} ${(y - dy).toFixed(1)}`;
+				}
+				route.sleepers.setAttribute("d", sleepers);
+				// Give the horizontal stretch its own scroll distance and merge at the route's pace.
+				const exit = entry && route.samples.find(sample => sample.y >= entry.joinBelow + 24);
+				route.entryTravel = exit ? {
+					...exit,
+					exitPace: Math.min(1, (exit.distance - distanceAtHeight(route.samples, exit.y - 8))
+						* (exit.y - route.samples[0].y) / (8 * exit.distance)),
+				} : null;
+			}
+
+			if (details) {
+				const primary = routes.find(route => route.name === "main");
+				const connector = routes.find(route => route.name === "connector");
+				const bounds = (id: string) => document.getElementById(id)?.closest("section")?.getBoundingClientRect();
+				const about = bounds("about-title");
+				const news = bounds("news-title");
+				const mentors = bounds("mentors-title");
+				const catalog = bounds("kvantumy-title");
+				const steps = bounds("steps-title");
+				if (primary && connector && about && steps) {
+					details.innerHTML = [
+						crossing(primary, connector, width, obstacles, steps.top - top),
+						catalog && platform(primary, catalog.top - top + (narrowLayout.matches ? 122 : 18), width, obstacles),
+						news && platform(primary, news.top - top + 28, width, obstacles),
+						mentors && platform(connector, mentors.top - top + 22, width, obstacles),
+						platform(primary, about.top - top + 36, width, obstacles),
+						platform(connector, steps.bottom - top - 42, width, obstacles)
+							|| platform(primary, primary.samples[0].y + 60, width, obstacles),
+					].join("");
+					junctionSignal = details.querySelector("[data-rail-signal]");
+				} else if (primary) {
+					let stops = platform(primary, height * .25, width, obstacles)
+						+ platform(primary, height * .79, width, obstacles);
+					for (let y = height * .12; !stops && y < height * .95; y += 90) {
+						stops = platform(primary, y, width, obstacles);
+					}
+					details.innerHTML = stops;
+				}
+			}
+
+			positionIslands(main, rail, routes, bare);
+			drawTrains();
+		}
+
+		let frame = 0;
+		function scheduleTracks() {
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				drawTracks();
+			});
+		}
+		const resize = new ResizeObserver(scheduleTracks);
+		resize.observe(main);
+		for (const section of main.querySelectorAll(":scope > section")) resize.observe(section);
+		window.addEventListener("scroll", drawTrains, { passive: true });
+		window.addEventListener("resize", drawTrains);
+		mobile.addEventListener("change", scheduleTracks);
+		narrowLayout.addEventListener("change", scheduleTracks);
+		window.addEventListener("kv-display", scheduleTracks);
+		reduced.addEventListener("change", drawTrains);
+		void document.fonts.ready.then(scheduleTracks);
+	}
+</script>
+
+<style>
+	:global(html:not(.kv-eco)) .page-rail {
+		clip-path: inset(var(--rail-header-clearance, 0px) 0 0);
+	}
+	:global(html:not(.kv-eco)) .rail-engines { display: none; }
+	.rail-engine {
+		position: absolute;
+		left: -28px;
+		top: -20px;
+		width: 112px;
+		height: 40px;
+		transform-origin: 28px 20px;
+	}
+
+	.page-rail, .rail-engines {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		pointer-events: none;
+		fill: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.page-rail__edge {
+		stroke: #bb8393;
+		stroke-width: 10;
+		opacity: 0.47;
+	}
+
+	.page-rail__sleepers {
+		stroke: #9c687d;
+		stroke-width: 1;
+		opacity: 0.32;
+	}
+
+	.page-rail__bed {
+		stroke: #f0dedc;
+		stroke-width: 6.5;
+		opacity: 0.79;
+	}
+
+	:global(.kv-night:not(.kv-contrast)) .page-rail__edge { stroke: #b0cceb; opacity: .65; }
+	:global(.kv-night:not(.kv-contrast)) .page-rail__bed { stroke: #182945; opacity: .9; }
+	:global(.kv-night:not(.kv-contrast)) .page-rail__sleepers { stroke: #9ab6d9; opacity: .55; }
+	.page-rail__secondary {
+		opacity: 0.62;
+	}
+
+	@media (max-width: 767.98px) {
+		.page-rail__edge { stroke-width: 7; }
+		.page-rail__bed { stroke-width: 4; }
+	}
+</style>

@@ -1,0 +1,259 @@
+---
+import details from "../../assets/terrain/details.json";
+const maps = import.meta.glob<{default: ImageMetadata}>("../../assets/terrain/*.webp", { eager: true });
+// Центр по горизонтали, высота по странице, ширина в vw, поворот, форма.
+// Радиус видимого берега с запасом на сглаживание, без прозрачных полей WebP.
+const shoreRadius = [280,282,290,295,294,283,316,304,280,278,286,300,302,283];
+// Перекрашиваем исходные высотные слои, сохраняя их контуры и прозрачность.
+const palettes = {
+	winter: ["345774", "5083a2", "8abbd6", "c6e4f2", "f6fcff", "ffffff"],
+	spring: ["385d49", "538759", "8dbd74", "c2db87", "e3edb4", "fff5d3"],
+	summer: ["114f46", "1e7255", "52a778", "89cb89", "b9e1a2", "d7efb4"],
+	autumn: ["77372f", "a95032", "d87b3d", "f2ab4d", "f7d38a", "ffedbc"],
+};
+const channel = (colors: string[], offset: number) =>
+	colors.map(hex => (parseInt(hex.slice(offset, offset + 2), 16) / 255).toFixed(3)).join(" ");
+
+const islands = Astro.props.inner ? [
+	[95, 10, 32, -28], [4, 43, 35, 38],
+	[75, 69, 26, -18], [30, 94, 31, 22],
+] : [
+	[94, 3, 44, -30], [3, 11, 37, 17], [57, 16, 30, -20],
+	[89, 24, 53, -46], [23, 31, 43, 26], [63, 40, 36, -20],
+	[4, 47, 45, -48], [94, 52, 48, 32], [39, 60, 32, -19],
+	[80, 68, 42, -38], [7, 75, 43, 45], [52, 81, 34, 9],
+	[92, 87, 47, -38], [19, 96, 45, -24],
+];
+---
+<div class:list={["terrain", { "terrain--home": !Astro.props.inner }]} aria-hidden="true">
+	<svg width="0" height="0">
+		<defs>
+			{Object.entries(palettes).map(([season, colors]) => (
+				<filter id={`relief-${season}`} color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+					<feColorMatrix values="1.4 0 0 0 -.25  1.4 0 0 0 -.25  1.4 0 0 0 -.25  0 0 0 1 0"/>
+					<feComponentTransfer>
+						<feFuncR type="table" tableValues={channel(colors, 0)}/>
+						<feFuncG type="table" tableValues={channel(colors, 2)}/>
+						<feFuncB type="table" tableValues={channel(colors, 4)}/>
+					</feComponentTransfer>
+				</filter>
+			))}
+			<g id="broadleaf" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+				<path class="fir-shadow" stroke="none" fill="#293b36" opacity=".28" d="M0 6 8 7Q11 3 18 7T17 14Q9 14 8 9Z"/>
+				<path d="M-4 2C-8 1-7-5-4-5Q-2-11 3-7C8-7 8-2 6 0Q5 4 0 3Z" fill="var(--crown)"/>
+				<path d="M0 6V-2M0 1l3-3M0 0l-2-2" fill="none"/>
+			</g>
+			<g id="fir">
+				<path class="fir-shadow" fill="#362646" opacity=".32" d="M0 6 6 5 5 7 13 7 12 9 23 12 11 13 12 11 4 10 5 9Z"/>
+			<path d="M0 6V-7M-3-1 0-5 3-1M-5 3 0-2 5 3M-4 4H4" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round"/>
+			<path class="frost" d="M-3-2 0-6 3-2M-5 2 0-3 5 2" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
+			</g>
+		</defs>
+	</svg>
+	{islands.map(([x,y,w,rotation], index) => {
+		const {trees} = details[index];
+		const map = maps[`../../assets/terrain/hill-${index}.webp`].default;
+		return (
+			<svg viewBox="-360 -245 720 490" style={`left:${x}%;--top:${y}%;--size:${w}vw;--angle:${rotation}deg;rotate:var(--angle)`}>
+				<g transform={`scale(${Astro.props.inner ? 1 : 360 / shoreRadius[index]})`}>
+			<image data-hill={map.src} x="-360" y="-245" width="720" height="490" />
+				<g class="grove" color="#2e694d" opacity=".72">
+					{trees.map(([tx,ty],i) => (
+						<g class:list={{ mixed: i%3 !== 0 }} transform={`translate(${tx} ${ty}) rotate(${-rotation}) scale(${.82+i%4*.11})`}>
+							<use href="#fir"/>
+							{i%3 !== 0 && <use class="deciduous" href="#broadleaf"/>}
+						</g>
+					))}
+				</g>
+			</g>
+			</svg>
+		);
+	})}
+</div>
+<script>
+	const hills = document.querySelectorAll<SVGImageElement>("[data-hill]");
+	function loadHill(image: SVGImageElement) {
+		image.setAttribute("href", image.dataset.hill!);
+	}
+	if ("IntersectionObserver" in window) {
+		const observer = new IntersectionObserver(entries => {
+			for (const entry of entries) {
+				if (!entry.isIntersecting) continue;
+				const image = entry.target as SVGImageElement;
+				observer.unobserve(image);
+				loadHill(image);
+			}
+		}, { rootMargin: "800px 0px" });
+		function syncHills() {
+			const eco = document.documentElement.classList.contains("kv-eco");
+			for (const image of hills) {
+				if (image.hasAttribute("href")) continue;
+				if (eco) observer.observe(image);
+				else {
+					observer.unobserve(image);
+					loadHill(image);
+				}
+			}
+		}
+		syncHills();
+		window.addEventListener("kv-display", syncHills);
+	} else hills.forEach(loadHill);
+</script>
+<style>
+	.terrain {
+		position: absolute;
+		inset: -76px 0 0;
+		overflow: hidden;
+		pointer-events: none;
+		z-index: -2;
+		background-image: radial-gradient(circle, rgb(83 110 86 / .14) .7px, transparent .9px);
+		background-size: 24px 24px;
+	}
+	.terrain:not([data-ready]) svg[viewBox] { visibility: hidden; }
+	.terrain svg[viewBox] {
+		position: absolute;
+		overflow: visible;
+		top: var(--top);
+		width: min(var(--size), 850px);
+		translate: -50% -50%;
+	}
+	@media (max-width: 991.98px) {
+		.terrain svg[viewBox] { width: calc(var(--size) * 1.6); }
+	}
+	@media (max-width: 575.98px) {
+		.terrain svg[viewBox] { width: calc(var(--size) * 2.45); }
+		.terrain:not(.terrain--home) svg:nth-child(2) {
+			width: 54vw;
+			top: 68px;
+			opacity: .65;
+		}
+		.terrain--home svg:nth-child(2) { top: 33.5rem; }
+	}
+</style>
+
+<style is:global>
+	.terrain .frost, .page-rail .map-light, .rail-engines .map-light { display: none; }
+	.kv-seasons[data-season="winter"] .frost { display: inline; }
+	.kv-seasons[data-season="winter"] .grove { color: #276078; }
+	.kv-seasons[data-season="autumn"] .grove { color: #845128; }
+
+	.kv-daylight:is([data-light="dawn"],[data-light="day"],[data-light="dusk"]):not(.kv-contrast,.kv-plain) .site-theme .arrow-link {
+		--kv-red: #a30b1a;
+	}
+	.fir-shadow { display: none; }
+	.kv-daylight[data-light="dawn"] .terrain {
+		--grid-ink: #315e660d;
+		--ground: linear-gradient(90deg, #99c7ce52, transparent 43%, #ffdb965c),
+			linear-gradient(90deg, var(--morning, #c4e0dc), #f4eed5 53%, #ffdc9f);
+		--shadow-angle: 164deg;
+		--shadow-color: #254f6940;
+	}
+	.kv-daylight[data-light="dawn"] .terrain .fir-shadow {
+		transform: scaleX(-1);
+		fill: #22495a;
+	}
+	.kv-daylight[data-light="dawn"] .terrain image { opacity: .93; }
+	.kv-daylight[data-light="dawn"] .site-theme [data-rail-station] > rect:first-child {
+		fill: #fff0cd;
+		stroke: #8a6760;
+	}
+	.kv-daylight[data-light="day"] .terrain {
+		--grid-ink: #326c6510;
+		--ground: linear-gradient(90deg, var(--day-edge, #cde9dc), #fffcec 49%, var(--day-edge, #cde9dc));
+		--shadow-angle: 90deg;
+		--shadow-length: 4px;
+		--shadow-color: #214c503d;
+	}
+	.kv-seasons[data-season="winter"] .site-theme {
+		--relief: url(#relief-winter);
+		--day-edge: #cce6f3;
+		--morning: #afcde9;
+		--evening: #a8bbdb;
+		--night-glow: #235380;
+	}
+	.kv-seasons[data-season="spring"] .site-theme {
+		--relief: url(#relief-spring);
+		--day-edge: #daedbe;
+		--morning: #c8e2bd;
+		--evening: #ddbacc;
+		--night-glow: #354476;
+		--crown: #ffd6ce;
+		--twig: #8a5154;
+	}
+	.kv-seasons[data-season="summer"] .site-theme {
+		--relief: url(#relief-summer);
+		--day-edge: #bce7d7;
+		--morning: #a6d8ce;
+		--evening: #a6beba;
+		--night-glow: #104e63;
+		--night-relief: .54;
+		--crown: #6bb86a;
+		--twig: #145941;
+	}
+	.kv-seasons[data-season="autumn"] .site-theme {
+		--relief: url(#relief-autumn);
+		--day-edge: #f4d6ac;
+		--morning: #dfc9b0;
+		--evening: #c09198;
+		--night-glow: #493554;
+		--night-relief: .6;
+		--crown: #e97932;
+		--twig: #793b2c;
+	}
+	.kv-seasons[data-season] .terrain image { filter: var(--relief); }
+	.terrain .deciduous { display: none; }
+	.kv-seasons:not([data-season="winter"]) .terrain .mixed use:first-child { display: none; }
+	.kv-seasons:not([data-season="winter"]) .terrain .mixed .deciduous {
+		display: inline;
+		color: var(--twig);
+	}
+	.kv-seasons .terrain .mixed:nth-child(even) { --crown: var(--day-edge); }
+	.kv-night.kv-seasons .terrain .grove { opacity: .48; }
+	.kv-daylight[data-light="day"] .terrain .fir-shadow {
+		transform-origin: 0 6px;
+		transform: rotate(74deg) scale(.27, .75);
+		fill: #194b45;
+	}
+	.kv-daylight[data-light="day"] .site-theme [data-rail-station] > rect:first-child {
+		fill: #fffaf0;
+		stroke: #915961;
+	}
+	.kv-daylight[data-light="dusk"] .terrain {
+		--grid-ink: #6037550b;
+		--ground: linear-gradient(90deg, #ffcd8880, transparent 55%, #62558533),
+			linear-gradient(90deg, #ffe2bc, #f0cebd 45%, var(--evening, #cfb9c4));
+		--shadow-angle: 16deg;
+		--shadow-color: #49314e47;
+	}
+	.kv-daylight:is([data-light="dawn"],[data-light="day"],[data-light="dusk"]):not(.kv-contrast,.kv-plain) .terrain {
+		background:
+			linear-gradient(var(--grid-ink) 1px, transparent 1px) center / 64px 64px,
+			linear-gradient(90deg, var(--grid-ink) 1px, transparent 1px) center / 64px 64px,
+			var(--ground);
+	}
+	.kv-daylight:is([data-light="dawn"],[data-light="day"],[data-light="dusk"]) .terrain .fir-shadow { display: inline; }
+	.kv-daylight:is([data-light="dawn"],[data-light="day"],[data-light="dusk"]) .terrain svg[viewBox] > g {
+		/* Компенсируем поворот острова, чтобы все тени смотрели в одну сторону. */
+		--direction: calc(var(--shadow-angle) - var(--angle));
+		filter: drop-shadow(calc(var(--shadow-length, 10px) * cos(var(--direction))) calc(var(--shadow-length, 10px) * sin(var(--direction))) 5px var(--shadow-color));
+	}
+	.kv-daylight[data-light="dusk"] .terrain image { opacity: .84; }
+	.kv-daylight[data-light="dusk"] .site-theme .map-light {
+		filter: drop-shadow(0 0 4px #ff8833);
+	}
+	.kv-daylight[data-light="dusk"] .site-theme [data-rail-station] > rect:first-child {
+		fill: #ffdb98;
+		stroke: #975c54;
+	}
+	.kv-daylight[data-light="night"] .terrain {
+		background-image: radial-gradient(#bcd7ff38 .8px, transparent 1px);
+		background-size: 24px 24px;
+	}
+	.kv-night.kv-daylight[data-light="night"]:not(.kv-contrast) .terrain {
+		background-color: transparent;
+		opacity: .74;
+	}
+	.kv-night.kv-daylight[data-light="night"] .terrain image { opacity: var(--night-relief, .42); }
+	.kv-night.kv-daylight[data-light="night"] .grove { color: #0a2033; }
+	.kv-daylight:is([data-light="night"],[data-light="dusk"]) .map-light { display: inline; }
+</style>

@@ -1,0 +1,89 @@
+---
+// Обложка-заглушка новости, пока нет фото: клетка «игрового поля» с иконкой квантума
+// и фирменный декор вокруг. Раскладка декора своя у каждой новости (по её id).
+import { getEntry, type ReferenceDataEntry } from "astro:content";
+import Doodles, { type Doodle } from "./Doodles.astro";
+import { getIcon } from "../lib/icons";
+import train from "../assets/illustrations/icons/train.svg";
+
+interface Props {
+	id: string; // id новости — от него зависит раскладка декора
+	quantum?: ReferenceDataEntry<"quantums">;
+	class?: string;
+}
+
+const { id, quantum, class: className } = Astro.props;
+const entry = quantum && (await getEntry(quantum));
+const icon = entry ? getIcon(entry.data.icon) : train; // новость без квантума — поезд
+
+const layouts: Doodle[][] = [
+	[
+		{ shape: "spiral-red", left: "12%", top: "14%", width: "6%", rotate: 20 },
+		{ shape: "zigzag-black", right: "14%", bottom: "16%", width: "5%", rotate: -20 },
+		{ shape: "plus", right: "22%", top: "18%", width: "3.5%" },
+		{ shape: "plus", left: "24%", bottom: "20%", width: "3%" },
+		{ shape: "dot", left: "30%", top: "24%", width: "1.6%" },
+		{ shape: "dot-orange", right: "30%", bottom: "26%", width: "2.2%" },
+		{ shape: "dash", right: "10%", top: "44%", width: "3.5%" },
+	],
+	[
+		{ shape: "loops", right: "12%", top: "12%", width: "5%", rotate: 70 },
+		{ shape: "zigzag-red", left: "14%", bottom: "16%", width: "5%", rotate: 30 },
+		{ shape: "plus", left: "18%", top: "20%", width: "3.5%" },
+		{ shape: "ring", right: "24%", bottom: "20%", width: "2.6%" },
+		{ shape: "dot", right: "30%", top: "30%", width: "1.6%" },
+		{ shape: "dot-orange", left: "28%", top: "60%", width: "2.2%" },
+		{ shape: "dash", left: "10%", top: "44%", width: "3.5%" },
+	],
+	[
+		{ shape: "spiral-black", left: "16%", top: "16%", width: "3.5%", rotate: -30 },
+		{ shape: "zigzag-red", right: "14%", top: "16%", width: "5%", rotate: -40 },
+		{ shape: "plus", right: "18%", bottom: "22%", width: "3.5%" },
+		{ shape: "plus", left: "26%", bottom: "16%", width: "3%" },
+		{ shape: "dot", left: "12%", bottom: "34%", width: "1.6%" },
+		{ shape: "dot-orange", right: "28%", top: "54%", width: "2.2%" },
+		{ shape: "ring", left: "30%", top: "20%", width: "2.6%" },
+	],
+];
+
+const hash = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7);
+const doodles = layouts[hash % layouts.length];
+const tilt = [-4, 3, -2][hash % 3]; // наклон клетки, в градусах
+---
+
+<div class:list={["news-cover-art", className]} role="img" aria-label="Фото новости — скоро">
+	<Doodles items={doodles} />
+	<span class="news-cover-art__cell" style={`transform: rotate(${tilt}deg)`}>
+		<img src={icon.src} width={icon.width} height={icon.height} alt="" loading="lazy" decoding="async" />
+	</span>
+</div>
+
+<style>
+	.news-cover-art {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		aspect-ratio: 3 / 2;
+		overflow: hidden;
+		background: var(--kv-gray-50);
+	}
+
+	/* Клетка игрового поля: белая, тонкая серая обводка, скругление как у карточек */
+	.news-cover-art__cell {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 34%;
+		aspect-ratio: 1;
+		border: var(--kv-border);
+		border-radius: var(--kv-radius-card);
+		background: var(--kv-white);
+	}
+
+	.news-cover-art__cell img {
+		width: 60%;
+		height: 60%;
+		object-fit: contain;
+	}
+</style>

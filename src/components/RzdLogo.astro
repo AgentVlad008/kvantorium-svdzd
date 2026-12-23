@@ -1,0 +1,27 @@
+---
+// Логотип РЖД. Правила: пропорции не менять, на фото не ставить, без теней.
+import RzdSvg from "../assets/logos/rzd.svg";
+
+interface Props {
+	size?: number;
+}
+
+const { size = 48 } = Astro.props;
+---
+
+<span class="rzd-logo" style={`--rzd-size: ${size}px`} role="img" aria-label="ОАО «РЖД»">
+	<RzdSvg width={size} height={size} preserveAspectRatio="xMidYMid meet" aria-hidden="true" />
+</span>
+
+<style>
+	.rzd-logo {
+		display: inline-flex;
+		flex-shrink: 0;
+		width: var(--rzd-size);
+		height: var(--rzd-size);
+		background: #ea232a;
+		overflow: hidden;
+		/* Скругление знака Кванториума — 9 из 48 единиц. */
+		border-radius: var(--mark-radius, 0.375rem);
+	}
+</style>

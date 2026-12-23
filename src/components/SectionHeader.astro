@@ -1,0 +1,42 @@
+---
+// Заголовок секции: H2, подзаголовок и ссылка справа (необязательные).
+import ArrowLink from "./ArrowLink.astro";
+
+interface Props {
+	id: string; // id заголовка — для aria-labelledby у секции
+	title: string;
+	lead?: string;
+	link?: { label: string; href: string };
+}
+
+const { id, title, lead, link } = Astro.props;
+---
+
+<div class="section-header">
+	<div>
+		<h2 id={id} class="mb-0">{title}</h2>
+		{lead && <p class="lead text-body-secondary mt-4 mb-0">{lead}</p>}
+		<slot name="note" />
+	</div>
+	<slot name="actions">
+		{link && <ArrowLink href={link.href}>{link.label}</ArrowLink>}
+	</slot>
+</div>
+
+<style>
+	.section-header {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--kv-space-4);
+		margin-bottom: var(--kv-section-head-gap);
+	}
+
+	@media (min-width: 992px) {
+		.section-header {
+			flex-direction: row;
+			justify-content: space-between;
+			align-items: flex-end;
+		}
+	}
+</style>

@@ -1,0 +1,110 @@
+---
+import { phone, phoneHref } from "../data/contacts";
+import PageHeader from "../components/PageHeader.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ArrowLink from "../components/ArrowLink.astro";
+import { getQuantums } from "../lib/content";
+import { getIcon } from "../lib/icons";
+import { url } from "../lib/url";
+import { extraClasses } from "../data/extraClasses";
+import schedule from "../data/schedule-2026-27.json";
+
+
+const sections = [
+	...(await getQuantums()).map(q => ({ id:q.id, title:q.data.title, icon:getIcon(q.data.icon).src })),
+	...extraClasses.map(({id,title}) => ({id,title,icon:null})),
+	{ id:"joint", title:"ДЖД · Промробо и Энерджи", icon:null },
+];
+---
+<BaseLayout title="Расписание — Кванториум СвДЖД" description="Расписание Кванториума на 2026/27 учебный год по направлениям, группам и кабинетам.">
+	<PageHeader title="Расписание" crumbs={[{label:"Расписание"}]} lead="2026/27 учебный год · Время екатеринбургское" />
+	<section class="section section-tight" aria-label="Расписание занятий">
+		<div class="container">
+			<div class="row gy-6">
+				<div class="col-12 col-lg-8">
+					<label for="group-search" class="visually-hidden">Поиск по группе или направлению</label>
+					<input id="group-search" type="search" hidden placeholder="Найти группу или направление" autocomplete="off" />
+					<p id="no-groups" class="glass-panel" hidden role="status">Нет совпадений. Проверьте номер группы или название направления.</p>
+					{sections.map(({id,title,icon}) => (
+						<details class="glass-panel mb-4" id={id} data-course={title}>
+							<summary>
+								{icon && <img src={icon} alt="" width="40" height="40" />}
+								<span>{title}<small>2026/27{id === "english" ? " · 1-е полугодие" : ""}</small></span>
+							</summary>
+							<table>
+								<caption class="visually-hidden">{title} · 2026/27 учебный год</caption>
+								<thead><tr><th scope="col">Группа и кабинет</th><th scope="col">Дни и время</th></tr></thead>
+								<tbody>
+									{schedule[id as keyof typeof schedule].map(({group,room,slots}) => (
+										<tr data-group={group}>
+											<th scope="row">{group}<small>Каб. {room}</small></th>
+											<td>{slots.map(({days,time}) => (
+												<div><strong>{days}</strong><br/>{time.split(", ").map(t=><span class="period">{t}</span>)}</div>
+											))}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</details>
+					))}
+				</div>
+				<aside class="col-12 col-lg-4">
+					<div class="glass-panel">
+						<h2 class="h4">Документы</h2>
+						<p>Правила технопарка, положения и бланки для родителей.</p>
+						<ArrowLink href={url("/dokumenty/")}>Все документы</ArrowLink>
+					</div>
+					<div class="glass-panel mt-5">
+						<h2 class="h4">Вопросы о занятиях</h2>
+						<p>Телефон технопарка<br/><a href={phoneHref}>{phone}</a></p>
+						<ArrowLink href="https://dzdekb.rzd.ru/uchashchimsya">Ученикам СвДЖД</ArrowLink>
+					</div>
+				</aside>
+			</div>
+		</div>
+	</section>
+</BaseLayout>
+
+<script>
+	const search = document.querySelector<HTMLInputElement>("#group-search")!;
+	const courses = Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-course]"));
+	const normalize = (s:string) => s.toLowerCase().replace(/[^а-яёa-z0-9]/g, "");
+	function filter() {
+		const query = normalize(search.value);
+		for (const course of courses) {
+			const rows = Array.from(course.querySelectorAll<HTMLTableRowElement>("[data-group]"));
+			const match = normalize(course.dataset.course!).includes(query);
+			for (const row of rows) row.hidden = !match && !normalize(row.dataset.group!).includes(query);
+			course.hidden = rows.every(row => row.hidden);
+			course.open = !course.hidden && (query !== "" || location.hash === "#" + course.id);
+		}
+		document.getElementById("no-groups")!.hidden = courses.some(c => !c.hidden);
+	}
+	search.hidden = false;
+	search.oninput = filter;
+	function openCourse() {
+		search.value = "";
+		filter();
+		courses.find(c => c.open)?.scrollIntoView({behavior:"instant"});
+	}
+	window.addEventListener("hashchange", openCourse);
+	if (location.hash) openCourse();
+</script>
+<style>
+	input { width:100%; border:1px solid var(--kv-gray-300); border-radius:16px; padding:15px 18px; margin-bottom:20px; background:var(--bs-body-bg); color:inherit; font-size:1rem; }
+	details { scroll-margin-top:6rem; padding:clamp(14px,2vw,24px); }
+	summary { display:flex; align-items:center; gap:12px; font-weight:700; cursor:pointer; min-height:44px; overflow-wrap:anywhere; }
+	summary::-webkit-details-marker { display:none; }
+	summary img { background:#faf9f6; border-radius:50%; padding:6px; }
+	summary::after { content:"+"; color:var(--kv-red); font-size:1.6rem; margin-left:auto; }
+	details[open] summary::after { content:"−"; }
+	small { display:block; font-weight:400; color:var(--kv-gray-700); margin-top:3px; }
+	table { table-layout:fixed; width:100%; text-align:left; margin-top:16px; overflow-wrap:anywhere; }
+	th,td { vertical-align:top; border-top:var(--kv-border); padding:14px 0; }
+	th:first-child { width:44%; padding-right:12px; }
+	thead th { color:var(--kv-gray-700); font-size:.9rem; }
+	td div+div { margin-top:10px; }
+	.period { display:inline-block; white-space:nowrap; }
+	.period + .period { margin-left:.65em; }
+	@media(max-width:575px) { table { font-size:.9rem; } .period { display:block; } .period + .period { margin-left:0; } }
+</style>

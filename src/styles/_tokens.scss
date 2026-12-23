@@ -1,0 +1,89 @@
+// Дизайн-токены — единственный источник правды. Значения из CLAUDE.md (макет v2 в Figma).
+// Отсюда они расходятся в настройки Bootstrap (_bootstrap-variables.scss)
+// и в CSS-переменные --kv-* (_root.scss).
+
+// ── Цвета ──────────────────────────────────────────────
+$kv-red:      #E21A1A; // бренд: только акценты (~10%)
+$kv-action-red: #D71A1A; // заливка кнопки со светлым текстом
+$kv-black:    #231F20; // основной текст, тёмный подвал
+$kv-white:    #FFFFFF; // фон
+$kv-gray-50:  #F6F5F3; // фон секций-подложек, кружки иконок
+$kv-gray-100: #ECEBE8; // заглушки
+$kv-gray-200: #E2E0DC; // обводки карточек и шапки (1 px)
+$kv-gray-300: #CFCDC8; // усиленная обводка
+$kv-gray-500: #8C8A86; // только на тёмном фоне / декоративно
+$kv-gray-700: #4F4C4D; // второстепенный текст (контраст 8:1)
+$kv-orange:   #F8A432; // только внутри иллюстраций
+
+// Доп. цвета бренда — почти не использовать.
+$kv-extra: (
+  "teal":   #009C98,
+  "green":  #95C11F,
+  "blue":   #00A3E0,
+  "coral":  #E94E1B,
+  "yellow": #F9B122,
+  "violet": #5F3A8E,
+);
+
+// ── Шрифты (временные, см. _fonts.scss) ────────────────
+$font-heading: "Unbounded", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;  // потом: RussianRail G Pro Extended
+$font-body:    "Golos Text", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; // потом: FSRailway Book
+
+// ── Типографика: 7 размеров, больше не добавлять ───────
+// размер / межстрочный
+$text-h1:      3rem;     // 48 / 56
+$text-h1-lh:   3.5rem;
+$text-h1-mob:  2rem;     // 32 / 40 на телефоне
+$text-h1-mob-lh: 2.5rem;
+$text-h2:      2rem;     // 32 / 40
+$text-h2-lh:   2.5rem;
+$text-h3:      1.5rem;   // 24 / 32
+$text-h3-lh:   2rem;
+$text-h4:      1.25rem;  // 20 / 28 (Golos Text Bold)
+$text-h4-lh:   1.75rem;
+$text-lead:    1.25rem;  // 20 / 30
+$text-lead-lh: 1.875rem;
+$text-body:    1rem;     // 16 / 24
+$text-body-lh: 1.5rem;
+$text-small:   0.875rem; // 14 / 20
+$text-small-lh: 1.25rem;
+$text-caption: 0.75rem;  // 12 / 16, капс, Medium
+$text-caption-lh: 1rem;
+$text-ui-lh:   1.25rem;  // меню и кнопки: 16 / 20
+
+$tracking-h1:      -0.01em;
+$tracking-caption: 0.02em;
+
+// ── Отступы: только эти значения ───────────────────────
+// Номер в классе Bootstrap = шаг шкалы: mt-1 = 4, mt-5 = 24, py-10 = 128.
+$kv-spacers: (
+  0: 0,
+  1: 4px,
+  2: 8px,
+  3: 12px,
+  4: 16px,
+  5: 24px,
+  6: 32px,
+  7: 48px,
+  8: 64px,
+  9: 96px,
+  10: 128px,
+);
+
+$section-py:        128px; // секции на десктопе
+$section-py-mob:    64px;  // и на телефоне
+$section-head-gap:     48px; // заголовок секции → контент
+$section-head-gap-mob: 32px;
+
+// ── Сетка ──────────────────────────────────────────────
+$grid-gutter:     24px; // десктоп
+$grid-gutter-mob: 16px; // телефон (и поля контейнера тоже 16)
+
+// ── Скругления ─────────────────────────────────────────
+$radius-button: 8px;
+$radius-card:   16px;
+$radius-block:  24px; // крупные блоки и картинки
+$radius-pill:   999px; // метки
+
+// ── Обводки ────────────────────────────────────────────
+$border-width-base: 1px; // только тонкие и серые, никаких чёрных

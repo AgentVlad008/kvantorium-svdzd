@@ -1,0 +1,28 @@
+---
+const stops = [
+	{code:"2018", question:"Что означает 2018 на карте?", choices:["Длина маршрута в метрах", "Год открытия технопарка"], answer:1, fact:"В 2018 году в Екатеринбурге открылся Кванториум СвДЖД."},
+	{code:"1520", question:"Что измеряют между рельсами?", choices:["Ширину колеи", "Длину вагона"], answer:0, fact:"1520 мм — ширина колеи на большинстве железных дорог России."},
+	{code:"08", question:"Почему у этой отметки номер 08?", choices:["Столько станций на карте", "Столько квантумов в технопарке"], answer:1, fact:"У нас восемь направлений — от промышленного дизайна до Энерджи."},
+];
+---
+{stops.map((s,i)=><button hidden data-pin={i} data-secret={`pin-${i}`} data-stop={JSON.stringify(s)} class="pin" aria-haspopup="dialog" aria-label={`Загадка карты ${s.code}`}>
+	<svg aria-hidden="true" width="25" height="29" viewBox="0 0 25 29" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+		<ellipse cx="10" cy="24" rx="9" ry="3.5" opacity=".48" stroke-dasharray="2 2"/>
+		<path d="M10 23V3" stroke-width="1.6"/>
+		<path d="M10 4Q14 1 18 4T24 4L21 8L24 12Q21 14 17 12T10 12Z" fill="currentColor" stroke="none"/>
+		<circle cx="10" cy="23" r="2" fill="currentColor"/>
+	</svg>
+	<span>{s.code}</span>
+</button>)}
+<style>
+	.pin {position:absolute;z-index:2;translate:-50% -50%;display:flex;align-items:center;gap:2px;justify-content:center;padding:0;width:76px;height:44px;background:none;border:0;color:#315b43;font:600 12px ui-monospace,monospace;border-radius:12px;scroll-margin-top:76px}
+	.pin[hidden]{display:none}
+	.pin span { margin-top: 7px; letter-spacing: .04em; background: rgb(199 224 180 / .72); border-radius: 4px; padding: 2px 3px; }
+	.pin.found { color:#286044; }
+	.pin:is(:hover,:focus-visible,:active) { color:#008744; background:transparent; outline-color:currentColor; }
+	.pin:is(:hover,:focus-visible,:active) svg { color:#00ae50; }
+	@media (prefers-reduced-motion:no-preference) {
+		.pin, .pin svg { transition:color .16s; }
+	}
+	.pin.found::after{content:"✓";position:absolute;right:0;top:4px}
+</style>

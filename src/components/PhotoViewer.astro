@@ -1,0 +1,100 @@
+<dialog id="photo-viewer" aria-label="Просмотр фотографий">
+	<button type="button" class="dismiss" aria-label="Закрыть" autofocus>×</button>
+	<img alt="" draggable="false" />
+	<div class="controls">
+		<button type="button" aria-label="Предыдущее фото">‹</button>
+		<span aria-live="polite" aria-atomic="true"></span>
+		<button type="button" aria-label="Следующее фото">›</button>
+	</div>
+</dialog>
+
+<script>
+	const viewer = document.querySelector<HTMLDialogElement>("#photo-viewer")!;
+	const photos = Array.from(document.querySelectorAll<HTMLAnchorElement>("article a[data-photo]"));
+	const image = viewer.querySelector("img")!;
+	const count = viewer.querySelector("span")!;
+	const [closeButton, previous, next] = viewer.querySelectorAll("button");
+	if (photos.length < 2) viewer.querySelector<HTMLElement>(".controls")!.hidden = true;
+	let current = 0;
+
+	function show(index: number) {
+		current = (index + photos.length) % photos.length;
+		const photo = photos[current];
+		image.alt = photo.querySelector("img")!.alt;
+		image.src = photo.href;
+		count.textContent = (current + 1) + " / " + photos.length;
+	}
+
+	photos.forEach((photo, index) => {
+		photo.addEventListener("click", event => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !viewer.showModal) return;
+			event.preventDefault();
+			show(index);
+			viewer.showModal();
+		});
+	});
+	closeButton.onclick = () => viewer.close();
+	previous.onclick = () => show(current - 1);
+	next.onclick = () => show(current + 1);
+	viewer.addEventListener("keydown", event => {
+		if (event.key === "ArrowLeft") show(current - 1);
+		if (event.key === "ArrowRight") show(current + 1);
+	});
+	let start: Touch | undefined;
+	viewer.ontouchstart = event => {
+		start = event.touches.length === 1 ? event.touches[0] : undefined;
+	};
+	viewer.ontouchend = event => {
+		if (!start) return;
+		const end = event.changedTouches[0];
+		const dx = end.clientX - start.clientX;
+		if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) {
+			show(current + (dx < 0 ? 1 : -1));
+		}
+		start = undefined;
+	};
+</script>
+
+<style>
+	:global(html:has(#photo-viewer[open])) { overflow: hidden; }
+	dialog {
+		position: fixed;
+		inset: 0;
+		margin: 0;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		max-height: none;
+		border: none;
+		padding: 0;
+		background: #151416;
+		color: white;
+		overflow: hidden;
+		touch-action: pinch-zoom;
+	}
+	dialog::backdrop { background: #151416; }
+	img { width: 100%; height: 100%; object-fit: contain; }
+	button, .controls {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: #151416cc;
+		border: 1px solid #ffffff42;
+		border-radius: 32px;
+		color: white;
+	}
+	button { width: 48px; height: 48px; font: 32px/1 Arial, sans-serif; }
+	button:hover { background: #ffffff32; }
+	.dismiss { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 16px; }
+	.controls {
+		position: absolute;
+		bottom: max(16px, env(safe-area-inset-bottom));
+		left: 50%;
+		transform: translateX(-50%);
+		font-variant-numeric: tabular-nums;
+		gap: 14px;
+	}
+	.controls[hidden] { display: none; }
+	.controls button { border: none; background-color: transparent; }
+	.controls button:hover { background: #ffffff32; }
+</style>

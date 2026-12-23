@@ -1,0 +1,65 @@
+---
+// Список квантумов.
+import { extraClasses } from "../../data/extraClasses";
+import { url } from "../../lib/url";
+import ArrowLink from "../../components/ArrowLink.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import QuantumGrid from "../../components/QuantumGrid.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getQuantums } from "../../lib/content";
+
+const quantums = await getQuantums();
+---
+
+<BaseLayout title="Квантумы — Кванториум СвДЖД" description="Восемь направлений детского технопарка «Кванториум» СвДЖД: от промышленного дизайна до IT.">
+	<PageHeader title="Квантумы" lead="Восемь направлений — выбери своё" crumbs={[{ label: "Квантумы" }]}>
+		<ArrowLink class="mt-4" href="#dopolnitelnye-zanyatiya">Дополнительные занятия</ArrowLink>
+	</PageHeader>
+	<section class="section section-tight" aria-label="Все квантумы">
+		<div class="container">
+			<QuantumGrid items={quantums} level={2} />
+		</div>
+	</section>
+	<section id="dopolnitelnye-zanyatiya" class="section section-tight extra-classes" aria-labelledby="extra-classes-title">
+		<div class="container">
+			<div class="glass-panel">
+				<div class="row gy-6">
+					<div class="col-12 col-lg-6 col-xl-5">
+						<h2 id="extra-classes-title" class="mb-0">Дополнительные занятия</h2>
+						<p class="lead text-body-secondary mt-4 mb-0">Для ребят, которые уже учатся в одном из квантумов.</p>
+					</div>
+					<div class="col-12 col-lg-6 col-xl-7">
+						<ul class="extra-classes__list list-unstyled mb-0">
+							{extraClasses.map(({title, slug}) => (
+								<li class="h4 mb-0">
+									<a href={url(`/kvantumy/dopolnitelnye/${slug}/`)}>{title}<span aria-hidden="true">→</span></a>
+								</li>
+							))}
+						</ul>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.extra-classes__list a { display:flex; justify-content:space-between; gap:12px; color:inherit; text-decoration:none; padding-block:18px; overflow-wrap:anywhere; }
+	.extra-classes__list a:hover, .extra-classes__list span { color:var(--kv-red); }
+
+	.extra-classes__list {
+		border-block-end: var(--kv-border);
+	}
+
+	.extra-classes__list li {
+		border-block-start: var(--kv-border);
+	}
+
+	@media (max-width: 767.98px) {
+		.extra-classes h2 {
+			font-size: clamp(1.25rem, 6.25vw, 1.75rem);
+			line-height: 1.2;
+			overflow-wrap: anywhere;
+		}
+	}
+</style>

@@ -1,0 +1,38 @@
+<div class="map-clock">
+	<button type="button" data-secret="clock" aria-haspopup="dialog"><time data-local-time aria-label="Время Екатеринбурга"></time></button>
+	<span data-map-mode-label hidden></span>
+</div>
+<style>
+	:global(html:not(.kv-colorful)) .map-clock {display:none}
+	button { background:none; color:inherit; border:0; padding:6px 0; margin:-6px 0; }
+	button:is(:hover,:focus-visible) time::before { background:#008744; }
+	.map-clock {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 12px;
+		font-size: 14px;
+		font-weight: 500;
+	}
+	.map-clock time {
+		font-size: clamp(21px, 1.7vw, 26px);
+		font-weight: 700;
+		line-height: 1.15;
+		font-variant-numeric: tabular-nums;
+	}
+	.map-clock time::before {
+		content: "";
+		display: inline-block;
+		width: 8px;
+		height: 8px;
+		margin-right: 9px;
+		vertical-align: .16em;
+		border-radius: 50%;
+		background: var(--kv-red);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--kv-red) 12%, transparent);
+	}
+	.map-clock span {
+		border-left: 1px solid currentColor;
+		padding-left: 12px;
+	}
+</style>

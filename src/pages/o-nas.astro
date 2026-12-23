@@ -1,0 +1,13 @@
+---
+// О технопарке: тот же блок, что на главной, + как записаться.
+import About from "../components/home/About.astro";
+import Steps from "../components/home/Steps.astro";
+import PageHeader from "../components/PageHeader.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="О технопарке «Кванториум» СвДЖД в Екатеринбурге" description="Как устроен «Кванториум» Свердловской детской железной дороги в Екатеринбурге, кто поддерживает технопарк и как записаться на занятия.">
+	<PageHeader title="О технопарке" crumbs={[{ label: "О нас" }]} />
+	<About standalone />
+	<Steps />
+</BaseLayout>

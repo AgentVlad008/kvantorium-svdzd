@@ -1,0 +1,319 @@
+---
+import { getMentors, getQuantums } from "../lib/content";
+import { mentorDetails } from "./mentorDetails";
+import { url } from "../lib/url";
+import Dispatch from "./Dispatch.astro";
+import classic from "../assets/illustrations/icons/locomotive-overhead.svg";
+const trains: {id:string; name:string; need?:number}[] = [
+	{ id:"classic", name:"Красный экспресс", need:0 },
+	{ id:"retro", name:"Зелёный ретропоезд", need:5 },
+	{ id:"blue", name:"Синий скоростной", need:10 },
+	{ id:"steam", name:"Чёрный паровоз", need:15 },
+	{ id:"future", name:"Поезд будущего", need:20 },
+	{ id:"gold", name:"Золотой экспресс", need:24 },
+	{ id:"legend", name:"Легенда СвДЖД", need:27 },
+	{ id:"aurora", name:"Полярное сияние" },
+];
+const people = (await getMentors()).filter(m=>m.data.photo && (mentorDetails[m.id] || m.id==="malakhaev"));
+const routes = await getQuantums();
+const hints: Record<string,string> = {
+	"pin-0": "На главной, у начала раздела «Квантумы», на карте притаился год. Ищи его у флажка.",
+	signal: "На главной путь к занятиям состоит из трёх шагов. Пройди их по порядку, не пропуская номера.",
+	clock: "Включи «Цветной режим» в настройках. В начале страницы появятся цифры, которые меняются каждую минуту.",
+	ticket: "Долистай страницу до самого низа. Кто там тебе улыбается?",
+	"pin-1": "Между квантумами и рассказом о технопарке ищи на карте число, знакомое железнодорожникам.",
+	year: "В разделе «О технопарке» на главной можно вернуться в год открытия.",
+	eight: "Среди цифр в разделе «О технопарке» есть одна, которая на боку превращается в бесконечность.",
+	check: "Загляни в билет-сюрприз от улыбки. Что на нём первым делом проверил бы контролёр?",
+	"pin-2": "На главной между новостями и командой ищи флажок с номером, который начинается с нуля.",
+	north: "На обложке паспорта есть золотой помощник. С ним в пути не заблудишься.",
+	depot: "Рядом с тестом по выбору квантума остановился крошечный состав.",
+	robot: "Открой страницу любого из восьми квантумов. Присмотрись к большой круглой эмблеме рядом с названием.",
+};
+const stamps = [
+	["pin-0","Краевед","M9 34V7m0 2q6-5 12 0t12 0v15q-6 5-12 0t-12 0M5 34h10"],
+	["signal","Диспетчер","M20 31v5m-6 0h12M13 5h14v26H13zM18 11a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0"],
+	["clock","Часовщик","M20 7a14 14 0 1 0 .1 0M20 12v10l7 3M17 3h6"],
+	["ticket","Пассажир","M4 10h32v7a3 3 0 0 0 0 6v7H4v-7a3 3 0 0 0 0-6ZM25 11v4m0 4v3m0 4v3M10 17h9m-9 5h5"],
+	["pin-1","Путеец","M16 5 8 35M24 5l8 30M12 9h16M10 16h20M8 24h24M5 33h30"],
+	["year","Архивист","M6 16h28v18H6zM4 16 20 5l16 11M11 20v9m18-9v9m-13 5V22h8v12"],
+	["eight","Изобретатель","M20 20C1-11-3 50 20 20S39 51 20 20Z"],
+	["check","Контролёр","M6 20l10 10L34 9M6 12l7-7m14 30 7-7"],
+	["pin-2","Проводник","M9 6h22v22H9zM9 18h22M20 6v12M14 23h1m10 0h1M13 28l-6 7m20-7 6 7M11 32h18"],
+	["north","Штурман","M20 3 25 15 37 20 25 25 20 37 15 25 3 20 15 15ZM20 3v34M3 20h34"],
+	["depot","Сцепщик","M3 12h14v14H3zM23 12h14v14H23zM17 22h6M6 30h8m12 0h8M3 34h34"],
+	["robot","Механик","M6 11h28v22H6ZM20 11V4m-3 0h6M13 18v3m14-3v3m-12 5h10M2 17v9m36-9v9"],
+];
+---
+<dialog id="passport" aria-labelledby="book-name">
+	<header>
+		<small>СвДЖД  /  Кванториум</small>
+		<button class="shut" aria-label="Закрыть паспорт" autofocus>×</button>
+		<h2 id="book-name">Паспорт<br/>путешественника</h2>
+		<div class="serial">№ <span data-serial></span></div>
+		<button class="seal" type="button" data-secret="north" aria-label="Компас" aria-haspopup="dialog"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
+			<circle cx="50" cy="50" r="48"/><circle cx="50" cy="50" r="43" stroke-dasharray="1 3" stroke-width="4"/>
+			<path d="M50 12 58 42 88 50 58 58 50 88 42 58 12 50 42 42Z"/>
+			<path fill="currentColor" d="M50 14V50L42 42ZM86 50H50L58 42ZM50 86V50L58 58ZM14 50H50L42 58Z"/>
+			<circle cx="50" cy="50" r="5"/>
+		</svg></button>
+	</header>
+	<div class="pages">
+		<div class="level"><b data-level></b><span aria-hidden="true">{[1,2,3,4].map(()=> <i></i>)}</span></div>
+		<div class="summary"><b data-rank></b><span data-total></span></div>
+		<progress aria-label="Собрано печатей"></progress>
+		<p class="goal" data-goal></p>
+		<div class="tabs" role="group" aria-label="Разделы паспорта">
+			{["Находки","Команда","Маршрут","Моё депо"].map((name,i)=><button aria-pressed={i===0?"true":"false"}>{name}</button>)}
+		</div>
+		<section>
+			<p><b data-found></b> · <span data-secret-note>Нажми на «?», чтобы увидеть намёк.</span></p>
+			<div class="stamps">
+				{stamps.map(([key,name,d],i)=><div data-mark={key}>
+					<button type="button" class="stamp" data-hint={hints[key]} aria-haspopup="dialog" aria-label={`Намёк к печати № ${i+1}`}><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d={d}/></svg><span>?</span></button>
+					<b data-label={name}>№ {String(i+1).padStart(2,"0")}</b>
+				</div>)}
+			</div>
+		</section>
+		<section hidden>
+			<p><b data-team></b> · <span data-team-note>В разделе «Наставники» нажми на портрет и реши загадку, чтобы получить печать.</span></p>
+			<div class="crew">
+				{people.map(({id,data})=><div data-mark={'portrait-'+id}><b data-label={mentorDetails[id]?.label ?? "Корона"}>?</b>{data.name.split(" ")[0]}</div>)}
+			</div>
+		</section>
+		<section hidden>
+			<p>Здесь отмечены квантумы, в которые ты уже заглянул.</p>
+			<div class="itinerary">
+				{routes.map(({id,data})=><a href={url('/kvantumy/'+id+'/')} data-route={id}><span>{data.title}</span></a>)}
+			</div>
+			<p class="quiz-line">Последний результат теста<br/><b data-result-name>Тест ещё не пройден</b></p>
+		</section>
+		<section class="depot" hidden>
+			<button class="play" type="button" aria-haspopup="dialog" aria-controls="dispatch">
+				<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M16 30V20C16 13 6 16 6 7M16 20C16 13 26 16 26 7"/><circle cx="6" cy="5" r="3"/><circle cx="26" cy="5" r="3"/></svg>
+				<span>Диспетчерская<small>Разведи поезда по станциям</small></span>▶
+			</button>
+			<p><b data-fleet></b> · Выбери поезд для карты и шапки сайта.</p>
+			<div class="fleet" role="group" aria-label="Поезда">
+				{trains.map(({id,name,need})=>(
+					<button type="button" data-train={id} data-need={need} disabled={need!==0}>
+						<span class="siding"><img width="160" height="52" alt="" src={id==="classic" ? classic.src : url('/trains/'+id+'.svg')}/></span>
+						<span><b>{name}</b><span class="train-state"></span></span>
+						<svg class="lock" aria-hidden="true" width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.7">
+							<rect x="2" y="8" width="14" height="10" rx="3"/><path d="M5 8V5a4 4 0 0 1 8 0v3M9 12v2"/>
+						</svg>
+					</button>
+				))}
+			</div>
+		</section>
+		<div class="prize" hidden></div>
+		<button type="button" class="save-passport">
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+			Скачать паспорт
+		</button>
+		<div role="status" data-save-error></div>
+		<button type="button" class="reset-progress">Сбросить прогресс</button>
+		<div role="status" data-reset-status></div>
+		<small data-storage>Прогресс сохраняется в этом браузере.</small>
+	</div>
+</dialog>
+<Dispatch />
+<dialog id="postcard" aria-labelledby="secret-title">
+	<header><small>СвДЖД  /  Паспорт</small><button class="shut" autofocus aria-label="Закрыть">×</button></header>
+	<svg viewBox="0 0 320 156" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+		<path d="M0 126Q85 69 162 106T320 88M0 105Q70 155 168 104T320 122" opacity=".22"/>
+		<g data-scene="flag">
+			<ellipse cx="149" cy="130" rx="66" ry="12" stroke-dasharray="4 6"/>
+			<path d="M119 130V24" stroke-width="5"/>
+			<path d="M119 32Q142 17 166 32T218 32L205 56L218 81Q191 96 166 81T119 81Z" fill="#146454"/>
+			<circle cx="119" cy="22" r="6" fill="#ffcf70"/>
+			<text x="163" y="65" text-anchor="middle" fill="#fffbee" stroke="none" font-size="24" font-weight="700" data-flag></text>
+		</g>
+		<g data-scene="north">
+			<circle cx="160" cy="79" r="63" fill="#fffae9"/>
+			<circle cx="160" cy="79" r="57" stroke-dasharray="1 9"/>
+			<g stroke="none" fill="currentColor" text-anchor="middle" font-size="15" font-weight="700">
+				<text x="160" y="40">С</text><text x="160" y="128">Ю</text>
+				<text x="116" y="84">З</text><text x="204" y="84">В</text>
+			</g>
+			<g class="needle"><path fill="#d52d29" d="M160 44 168 79H152Z"/><path fill="#a3c6b7" d="M160 114 168 79H152Z"/><circle cx="160" cy="79" r="4" fill="#ffc047"/></g>
+		</g>
+		<g data-scene="depot">
+			<path d="M10 113H310M30 119H290"/>
+			{[0,1,2].map(n=><g transform={`translate(${27+n*91} 0)`}>
+				<rect x="0" y="58" width="82" height="44" rx="8" fill="#fff9df"/>
+				<path d="M1 92H81" stroke="#d82521" stroke-width="7"/>
+				<path d="M9 74H74" stroke="#26524a" stroke-dasharray="9 9" stroke-width="11"/>
+				<circle cx="16" cy="107" r="5" fill="#26483e"/><circle cx="66" cy="107" r="5" fill="#26483e"/>
+				{n<2 && <path d="M82 97h9"/>}
+			</g>)}
+		</g>
+		<g data-scene="robot">
+			<path d="M160 24V44M102 78h116" stroke-width="8"/>
+			<circle cx="160" cy="23" r="7" fill="#e52b29"/>
+			<rect x="111" y="41" width="98" height="82" rx="20" fill="#fffae5"/>
+			<rect x="121" y="53" width="78" height="40" rx="13" fill="#20443d"/>
+			<path d="M139 69v8m42-8v8" stroke="#f8c451" stroke-width="7"/>
+			<path d="M149 104q11 11 22 0"/>
+		</g>
+		<g data-scene="clock">
+			<circle cx="160" cy="80" r="55" fill="#fff6dc"/><circle cx="160" cy="80" r="46" stroke-dasharray="2 22.09" stroke-width="6"/>
+			<path d="M160 53v27l-22 8" stroke-width="6"/><path class="hand" d="M160 90V42" stroke="#ce2524"/><circle cx="160" cy="80" r="4" fill="currentColor"/>
+		</g>
+		<g data-scene="year">
+			<path fill="#fff6dc" d="M63 122V65H257V122Z"/><path fill="#ecb047" d="M51 66 64 49H256L269 66Z"/>
+			<path fill="#fdf1cd" d="M122 122V52L160 25 198 52V122Z"/><path d="M113 57 160 21 207 57M43 122H277"/>
+			<path fill="#a2c9bc" d="M78 80h28v25H78zM214 80h28v25h-28zM146 122V90a14 14 0 1 1 28 0v32Z"/>
+			<circle cx="160" cy="53" r="11"/><path d="M160 47v6l6 2"/>
+			<path d="M0 136H320"/><g class="little-train"><path d="M61 132V102H126L146 122V132Z" fill="#df3433"/><path stroke="#fff" stroke-width="6" stroke-dasharray="8 8" d="M68 113H128"/><circle cx="77" cy="132" r="5" fill="currentColor"/><circle cx="127" cy="132" r="5" fill="currentColor"/></g>
+		</g>
+		<g data-scene="eight">
+			<path id="loop-route" d="M160 80C35-96 35 256 160 80S285 256 160 80Z" stroke-width="11"/>
+			<use href="#loop-route" stroke="#fff5ce" stroke-width="7"/>
+			<use href="#loop-route" stroke-dasharray="2 9" stroke-width="14" opacity=".56"/>
+			<use href="#loop-route" class="loop" stroke="#d82521" stroke-width="13" stroke-dasharray="25 800"/>
+		</g>
+	</svg>
+	<h2 id="secret-title"></h2><p aria-live="polite"></p><div class="puzzle"></div><div role="status" class="feedback"></div>
+</dialog>
+<div class="notice" role="status"></div>
+<script src="../lib/passport-ui.ts"></script>
+<style>
+	:global(html:has(#passport[open],#postcard[open])) {overflow:hidden}
+	dialog {width:min(94vw,480px);max-height:92vh;max-height:92dvh;margin:auto;padding:0;border:none;border-radius:22px;background:#fffbef;color:#202b29;box-shadow:0 18px 70px #112c2855;overscroll-behavior:contain}
+	dialog::backdrop {background:#0d22237a}
+	header {position:relative;isolation:isolate;padding:23px 26px;color:#fff9dd;background:repeating-radial-gradient(ellipse at 92% 165%,transparent 0 9px,#eedca116 10px 11px),linear-gradient(112deg,#123b37,#146458);overflow:hidden}
+	header::after {content:"";position:absolute;inset:7px;pointer-events:none;border:1px solid #e8c78966;border-radius:16px 16px 4px 4px}
+	header small,.serial {font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:#ffdf99}
+	header h2 {position:relative;pointer-events:none;z-index:1;font-size:clamp(16px,4.7vw,23px);line-height:1.28;margin:17px 0;color:inherit}
+	.seal {position:absolute;width:76px;bottom:12px;right:14px;transform:rotate(22deg);color:#f5da99;opacity:.55;padding:0}
+	.seal svg {display:block;width:100%}
+	.seal:is(:hover,:focus-visible) {opacity:1}
+	.puzzle:not(:empty) {display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:8px;padding:0 20px 20px}
+	.puzzle.long {grid-template-columns:1fr}
+	.puzzle :global(button:not(:disabled):is(:hover,:focus-visible)) {background:#18564b;color:#fffbee}
+	.feedback:not(:empty) {padding:0 16px 18px;font-size:14px;color:#963225}
+	.puzzle :global(button) {border:1px solid #18564b55;border-radius:12px;background:#e6eee2;color:#18564b;font-weight:700;min-height:46px;min-width:60px;padding:9px}
+	.puzzle :global(button:disabled) {opacity:.55;text-decoration:line-through}
+	.needle {transform-origin:160px 79px}
+	@media(max-width:350px) { .seal {width:52px;bottom:9px} }
+	@media(prefers-reduced-motion:no-preference) {
+		:global(html:not(.kv-eco)) .needle {animation:orient 1s ease-out}
+	}
+	@keyframes orient {from {transform:rotate(-255deg)}}
+	button {background:none;border:0;color:inherit;min-height:44px}
+	.shut {position:absolute;z-index:1;right:12px;top:10px;width:44px;font:28px Arial;border-radius:50%;background:#ffffff1a}
+	.shut:hover {background:#ffffff42}
+	.pages {padding:18px 24px}
+	.level {display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:#175548;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+	.level span {display:flex;gap:4px}
+	.level i {width:18px;height:7px;background:#dedacb;border-radius:4px}
+	.level i.filled {background:#176859}
+	:global(.kv-master) #passport[data-tier="4"] .level i {background:#c78c21}
+	:global(.kv-master) #passport[data-tier="4"] header {background:repeating-radial-gradient(ellipse at 92% 165%,transparent 0 9px,#eedca126 10px 11px),linear-gradient(112deg,#29184e,#14345c,#086554)}
+	:global(.kv-master) #passport[data-tier="4"] header::after {border:3px double #ffdf99}
+	.pages .goal {font-size:13px;margin:0 0 14px;color:#4e594d}
+	.summary,.tabs {display:flex;align-items:center;justify-content:space-between;font-size:14px}
+	.summary b {font-size:17px}
+	progress {display:block;appearance:none;width:100%;height:6px;border:0;border-radius:6px;overflow:hidden;background:#e8e4d7;margin:8px 0;accent-color:#ce2223}
+	progress::-webkit-progress-bar {background:#e8e4d7}
+	progress::-webkit-progress-value {background:#ce2223;border-radius:6px}
+	.tabs {background:#efebdf;padding:3px;border-radius:14px}
+	.tabs button {flex:auto;font-weight:600;white-space:nowrap;border-radius:11px;padding:0 6px}
+	.tabs button[aria-pressed=true] {color:white;background:#18564b}
+	p {font-size:14px;line-height:1.4;margin:14px 0}
+	.stamps,.crew {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 4px;text-align:center}
+	.stamps>div.earned {color:#213932}
+	.stamps>div {color:#766f60;font-size:12px}
+	.stamp:not(:disabled):is(:hover,:focus-visible) {color:#14564b;border-color:currentColor}
+	.stamp:disabled {opacity:1;cursor:default}
+	.stamp {padding:0;margin:0 auto 5px;width:clamp(52px,15vw,66px);aspect-ratio:1;border:1.5px dashed #b6ae99;display:grid;place-items:center;border-radius:50%;font:600 20px ui-monospace,monospace}
+	.stamp svg,.earned .stamp span {display:none}
+	.earned .stamp svg {display:block;width:70%}
+	.earned .stamp {transform:rotate(-9deg);border:3px double;outline:1px dashed;outline-offset:-7px;background:#105b4808;color:#146454}
+	.earned:nth-child(3n+2) .stamp {transform:rotate(9deg);color:#ab3026}
+	.earned:nth-child(3n) .stamp {color:#28567e}
+	.crew {margin:16px 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+	.crew>div {font-size:12px;padding:8px;border-radius:12px;background:#f1eee4;overflow-wrap:anywhere}
+	.crew b {display:block;font-size:13px}
+	.crew .earned,.prize {background:#dcece1;color:#154e42}
+	.prize {margin-top:16px;padding:12px;border-radius:12px;font-weight:bold}
+	.itinerary a {display:flex;align-items:center;gap:12px;min-height:44px;color:#203e37;text-decoration:none;font-weight:600;font-size:15px}
+	.itinerary a:hover {text-decoration:underline}
+	.itinerary a::before {content:"";flex:none;width:14px;height:14px;border:2px solid #718a81;border-radius:50%}
+	.itinerary .earned::before {content:"✓";background:#11604b;color:#fff;text-align:center;line-height:14px;font-size:12px;border-color:#11604b}
+	.itinerary a::before {width:18px;height:18px}
+	.itinerary a + a {border-top:1px dashed #ded9cb}
+	.crew .earned b::before {content:"✓ "}
+	.stamps>div:not(.earned) .stamp {background:repeating-linear-gradient(45deg,transparent 0 5px,#dfd8c733 5px 6px)}
+	:global(.kv-master) header .seal {opacity:1}
+	:global(.kv-master) #passport header {background:repeating-radial-gradient(ellipse at 92% 165%,transparent 0 9px,#eedca126 10px 11px),linear-gradient(112deg,#152a47,#264f70)}
+	.quiz-line {border-top:1px dashed #adab99;padding-top:12px}
+	.play {display:flex;align-items:center;text-align:left;background:#153e37;color:#ffdc91;gap:12px;width:100%;margin-top:14px;padding:14px;border-radius:14px;font-weight:700}
+	.play span {flex:1;color:#fffbee;font-size:16px}
+	.pages .play small {text-align:left;color:#ffdf99;margin:2px 0 0;font-weight:500}
+	.play:hover {background:#18564b}
+	@media(max-width:360px){.play {padding:10px;gap:6px}.play svg {width:23px}}
+	.fleet {display:grid;gap:8px}
+	.fleet button {display:grid;grid-template-columns:32% 1fr 20px;align-items:center;text-align:left;gap:12px;padding:12px;border:1px solid #aebfb3;border-radius:14px;background:#fffdf6;color:#184d43;font-size:15px;line-height:1.25}
+	.fleet button:disabled {background:#f2eee3;border:1px dashed #c5bdac;color:#645f54;opacity:1;cursor:default}
+	.fleet button:not(:disabled):hover {border-color:#14564b}
+	.fleet button[aria-pressed=true] {background:#14564b;color:#fffbee;border-color:transparent}
+	:global(.kv-master) .fleet button[aria-pressed=true] {background:#193656}
+	.fleet button[data-train="aurora"]:is(:enabled,:disabled) {background:linear-gradient(115deg,#25184d,#104951);border:1px solid #6cbecc;color:#f8f6ff}
+	.fleet [data-train="aurora"] .train-state {color:#9ff8ee}
+	.fleet [data-train="aurora"] .siding img {filter:none}
+	.fleet [data-train="aurora"][aria-pressed=true] {box-shadow:inset 0 0 0 2px #73f5df}
+	.train-state {display:block;margin-top:3px;font-size:13px;font-weight:600}
+	[aria-pressed=true] .train-state {color:#ffdc91}
+	.fleet button:enabled .lock {display:none}
+	.fleet button:enabled::after {content:"";width:18px;height:18px;border:1px solid;border-radius:50%}
+	.fleet button[aria-pressed=true]::after {content:"✓";background:#ffdc91;color:#193656;border:0;text-align:center;font-weight:700}
+	.siding {display:grid;align-items:center;background:repeating-linear-gradient(90deg,transparent 0 6px,#a2947655 6px 8px) center/100% 18px no-repeat}
+	.siding::before,.siding img {grid-area:1/1}
+	.siding::before {content:"";height:12px;border-block:1px solid #aa997c}
+	.siding img {width:86%;height:auto;margin:auto}
+	:disabled .siding img {filter:saturate(.6)}
+	@media(max-width:440px){
+		.tabs {display:grid;grid-template-columns:1fr 1fr}
+		.fleet button {padding:10px 8px;gap:8px;font-size:14px;grid-template-columns:29% 1fr 18px}
+		.fleet button[data-train="aurora"]:is(:enabled,:disabled) {background:linear-gradient(115deg,#25184d,#104951);border:1px solid #6cbecc;color:#f8f6ff}
+	.fleet [data-train="aurora"] .train-state {color:#9ff8ee}
+	.fleet [data-train="aurora"] .siding img {filter:none}
+	.fleet [data-train="aurora"][aria-pressed=true] {box-shadow:inset 0 0 0 2px #73f5df}
+	.train-state {font-size:12px}
+	}
+	.save-passport {display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;border-radius:12px;background:#14564b;color:white;font-size:16px;font-weight:700;min-height:48px}
+	:global(.kv-master) .save-passport {background:#193656;color:#ffdf99}
+	.save-passport:hover {filter:brightness(1.15)}
+	.save-passport:disabled {opacity:.65}
+	.reset-progress {display:block;margin:8px auto 0;color:#98251b;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+	[data-reset-status] {text-align:center;font-size:14px}
+	.pages small {display:block;margin-top:18px;color:#676459;font-size:12px;text-align:center}
+	#postcard {width:min(92vw,380px);text-align:center}
+	#postcard svg {display:block;background:linear-gradient(#d5e9d8,#fff2ce);color:#254c43;width:100%}
+	#postcard h2 {font-size:21px;padding:22px 18px 0}
+	#postcard p {padding:0 22px 22px;margin-bottom:0}
+	#postcard header {padding:18px 26px;text-align:left}
+	#postcard svg[hidden] {display:none}
+	#postcard p {font-size:16px;margin-top:12px}
+	#postcard h2 {color:#163f38}
+	.notice:not(:empty) {position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:1080;white-space:nowrap;background:#153e37;color:white;padding:11px 16px;border-radius:28px;font-size:14px;pointer-events:none;box-shadow:0 4px 20px #0002}
+	@media(max-width:440px){
+		header {padding:20px}
+		.seal {width:64px;right:11px;bottom:10px}
+		.pages {padding:14px}
+		.tabs button {font-size:12px;padding:0 3px}
+		.stamps {row-gap:11px}
+		.stamps>div {font-size:11px}
+		.summary b {font-size:15px}
+	}
+	@media(prefers-reduced-motion:no-preference) {
+		:global(html:not(.kv-eco)) .hand {transform-origin:160px 80px;animation:reverse-clock 2s ease-out}
+		:global(html:not(.kv-eco)) .little-train {animation:arrival 1.7s ease-out}
+		:global(html:not(.kv-eco)) .loop {animation:laps 4s ease-in-out}
+	}
+	@keyframes reverse-clock {to {transform:rotate(-360deg)}}
+	@keyframes arrival {from {transform:translateX(-148px)}}
+	@keyframes laps {to {stroke-dashoffset:-825}}
+</style>

@@ -1,0 +1,103 @@
+// Наши токены → настройки Bootstrap. Подключается ДО самого Bootstrap.
+
+// Тёмной темы у сайта нет — не генерируем её стили
+$enable-dark-mode: false;
+
+// Цвета
+$primary:   $kv-red;
+$body-color: $kv-black;
+$body-bg:    $kv-white;
+$body-secondary-color: $kv-gray-700; // .text-body-secondary
+$body-tertiary-bg:     $kv-gray-50;  // .bg-body-tertiary
+
+// Серые Bootstrap делаем тёплыми, из наших токенов (новых цветов не вводим).
+// Номера Bootstrap не совпадают с нашими: в своём коде пишем var(--kv-gray-*).
+$gray-100: $kv-gray-50;
+$gray-200: $kv-gray-100;
+$gray-300: $kv-gray-200;
+$gray-400: $kv-gray-300;
+$gray-500: $kv-gray-500;
+$gray-600: $kv-gray-700;
+$gray-700: $kv-gray-700;
+$gray-800: $kv-black;
+$gray-900: $kv-black;
+
+// Ссылки
+$link-color: $kv-red;
+$link-decoration: none;
+$link-hover-decoration: underline;
+
+// Шрифты: через CSS-переменные, чтобы заменить шрифт в одном месте
+$font-family-base:       var(--kv-font-body);
+$headings-font-family:   var(--kv-font-heading);
+$headings-font-weight:   700;
+$headings-margin-bottom: map-get($kv-spacers, 4);
+
+// Размеры текста — точно по макету, без автомасштабирования
+$enable-rfs: false;
+$font-size-base:   $text-body;
+$line-height-base: 1.5;
+$h1-font-size: $text-h1;
+$h2-font-size: $text-h2;
+$h3-font-size: $text-h3;
+$h4-font-size: $text-h4;
+$h5-font-size: $text-body; // H5/H6 в дизайне нет — не плодим размеры
+$h6-font-size: $text-body;
+$lead-font-size:   $text-lead;
+$lead-font-weight: 400;
+$small-font-size:  $text-small;
+
+// Отступы
+$spacer:  16px;
+$spacers: $kv-spacers;
+
+// Сетка: 12 колонок по 88 + промежутки 24 = 1320 px контента.
+// В Bootstrap ширина контейнера включает поля (по 12 px), поэтому 1320 + 24 = 1344.
+$grid-gutter-width: $grid-gutter;
+$container-max-widths: (
+  sm: 540px,
+  md: 720px,
+  lg: 960px,
+  xl: 1140px,
+  xxl: 1320px + $grid-gutter,
+);
+
+// Скругления
+$border-radius:     $radius-button;
+$border-radius-sm:  $radius-button;
+$border-radius-lg:  $radius-card;
+$border-radius-xl:  $radius-block;
+$border-radius-xxl: $radius-block;
+$border-radius-pill: $radius-pill;
+
+// Обводки
+$border-width: $border-width-base;
+$border-color: $kv-gray-200;
+
+// Фокус: красное кольцо, хорошо заметное
+$focus-ring-width:   3px;
+$focus-ring-opacity: .4;
+
+// Кнопки: 48 px (14 / 24) и маленькая 40 px (10 / 20).
+// Отступ по вертикали на 1 px меньше, потому что 1 px занимает рамка кнопки.
+$btn-padding-y:    13px;
+$btn-padding-x:    24px;
+$btn-padding-y-sm: 9px;
+$btn-padding-x-sm: 20px;
+$btn-padding-y-lg: 13px; // большой кнопки в дизайне нет — как обычная
+$btn-padding-x-lg: 24px;
+$btn-font-size:    $text-body;
+$btn-font-size-sm: $text-body;
+$btn-font-size-lg: $text-body;
+$btn-line-height:  1.25; // 20 px
+$btn-font-weight:  700;
+$btn-border-radius:    $radius-button;
+$btn-border-radius-sm: $radius-button;
+$btn-border-radius-lg: $radius-button;
+
+// Карточки и метки
+$card-border-color:  $kv-gray-200;
+$card-border-radius: $radius-card;
+$card-spacer-y: map-get($kv-spacers, 5);
+$card-spacer-x: map-get($kv-spacers, 5);
+$badge-border-radius: $radius-pill;

@@ -1,0 +1,45 @@
+// Главный файл стилей. Порядок важен.
+@use "sass:meta";
+
+@import "fonts";
+@import "tokens";
+@import "bootstrap-variables";
+
+// Bootstrap — только то, что используется на сайте (весь пакет весил 258 КБ).
+// Понадобится новый компонент (например, формы на этапе 2) — добавить его строкой ниже.
+@import "bootstrap/scss/functions";
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities";
+
+// Утилиты, которые сайту не нужны, — не генерируем
+$utilities: map-remove(
+  $utilities,
+  "align", "opacity", "overflow-x", "overflow-y", "shadow", "focus-ring",
+  "font-family", "link-opacity", "link-offset", "link-underline", "link-underline-opacity",
+  "user-select", "pointer-events", "rounded-top", "rounded-end", "rounded-bottom", "rounded-start",
+  "z-index", "gradient", "object-fit", "viewport-height", "min-viewport-height",
+  "viewport-width", "min-viewport-width", "translate-middle", "subtle-background-color",
+  "subtle-border-color", "border-opacity", "bg-opacity", "text-opacity", "float", "visibility"
+);
+
+@import "bootstrap/scss/root";
+@import "bootstrap/scss/reboot";
+@import "bootstrap/scss/type";
+@import "bootstrap/scss/images";
+@import "bootstrap/scss/containers";
+@import "bootstrap/scss/grid";
+@import "bootstrap/scss/buttons";
+@import "bootstrap/scss/transitions"; // анимация раскрытия меню
+@import "bootstrap/scss/nav";
+@import "bootstrap/scss/navbar";
+@import "bootstrap/scss/card";
+@import "bootstrap/scss/breadcrumb";
+@import "bootstrap/scss/badge";
+@import "bootstrap/scss/helpers"; // visually-hidden, stretched-link, text-bg-*
+@import "bootstrap/scss/utilities/api";
+
+@import "root";
+@import "base";

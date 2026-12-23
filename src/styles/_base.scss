@@ -1,0 +1,190 @@
+// То, что не настраивается переменными Bootstrap. Подключается ПОСЛЕ Bootstrap.
+
+// ── Типографика ────────────────────────────────────────
+h1, .h1 {
+  font-size: $text-h1-mob;
+  line-height: $text-h1-mob-lh;
+  letter-spacing: $tracking-h1;
+
+  @include media-breakpoint-up(lg) {
+    font-size: $text-h1;
+    line-height: $text-h1-lh;
+  }
+}
+
+h2, .h2 { line-height: $text-h2-lh; }
+h3, .h3 { line-height: $text-h3-lh; }
+
+// H4 — уже не Unbounded, а основной шрифт
+h4, .h4 {
+  font-family: var(--kv-font-body);
+  line-height: $text-h4-lh;
+}
+
+.lead { line-height: $text-lead-lh; }
+
+small, .small {
+  font-size: $text-small;
+  line-height: $text-small-lh;
+}
+
+// Подпись капсом: «ДЕТСКИЙ ТЕХНОПАРК…», метки
+.text-caption {
+  font-size: $text-caption;
+  line-height: $text-caption-lh;
+  font-weight: 500;
+  letter-spacing: $tracking-caption;
+  text-transform: uppercase;
+}
+
+// ── Сетка на телефоне: поля и промежутки по 16 px ──────
+@include media-breakpoint-down(md) {
+  .container,
+  .container-fluid {
+    --bs-gutter-x: #{$grid-gutter-mob * 2}; // поле контейнера = половина = 16
+  }
+
+  .row {
+    --bs-gutter-x: #{$grid-gutter-mob};
+  }
+}
+
+// ── Секции ─────────────────────────────────────────────
+.section {
+  padding-block: var(--kv-section-py);
+}
+
+.section-muted {
+  background-color: var(--kv-gray-50);
+}
+
+// ── Кнопки ─────────────────────────────────────────────
+// Маленькая кнопка на вид 40 px, но нажимается зона 44 px:
+// невидимый слой выступает на 2 px сверху и снизу.
+.btn-sm {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
+}
+
+// Основное действие: красный фон и светлый текст из палитры секций.
+.btn-primary {
+  @include button-variant(
+    $background: $kv-action-red,
+    $border: $kv-action-red,
+    $color: $kv-gray-50,
+    $hover-background: shade-color($kv-action-red, 10%),
+    $hover-border: shade-color($kv-action-red, 10%),
+    $hover-color: $kv-gray-50,
+    $active-background: shade-color($kv-action-red, 18%),
+    $active-border: shade-color($kv-action-red, 18%),
+    $active-color: $kv-gray-50
+  );
+}
+
+// Внутренние страницы: контент сразу после PageHeader, без верхнего отступа секции
+.section-tight {
+  padding-top: 0;
+}
+
+// ── Текст из Markdown (страницы квантумов и новостей) ──
+// Размеры только из шкалы: ## выглядит как H3, ### — как H4.
+.prose {
+  > :first-child { margin-top: 0; }
+  > :last-child { margin-bottom: 0; }
+
+  p, ul, ol {
+    margin-bottom: map-get($kv-spacers, 4);
+  }
+
+  h2 {
+    margin-top: map-get($kv-spacers, 7);
+    margin-bottom: map-get($kv-spacers, 4);
+    font-size: $text-h3;
+    line-height: $text-h3-lh;
+  }
+
+  h3 {
+    margin-top: map-get($kv-spacers, 6);
+    margin-bottom: map-get($kv-spacers, 3);
+    font-family: var(--kv-font-body);
+    font-size: $text-h4;
+    line-height: $text-h4-lh;
+  }
+
+  li + li {
+    margin-top: map-get($kv-spacers, 2);
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: $radius-block;
+  }
+
+  a {
+    text-decoration: underline; // ссылки в тексте видны не только цветом
+  }
+}
+
+// ── Кликабельные карточки (ссылка-заголовок растянута на всю карточку) ──
+.card-clickable {
+  transition: border-color .15s ease-in-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  .stretched-link {
+    color: $kv-black;
+    text-decoration: none;
+  }
+
+  .stretched-link:focus-visible {
+    outline: none; // рамку рисуем вокруг всей карточки
+  }
+
+  &:hover {
+    border-color: $kv-gray-300;
+
+    .stretched-link {
+      color: $kv-red;
+    }
+  }
+
+  &:has(.stretched-link:focus-visible) {
+    outline: 2px solid $kv-red;
+    outline-offset: 2px;
+  }
+}
+
+// Ссылка «Перейти к содержимому» — видна только при фокусе с клавиатуры
+.skip-link:focus {
+  position: absolute;
+  top: map-get($kv-spacers, 2);
+  left: map-get($kv-spacers, 2);
+  z-index: 1100;
+  padding: map-get($kv-spacers, 3) map-get($kv-spacers, 4);
+  background: $kv-white;
+  border-radius: $radius-button;
+}
+
+#main:focus {
+  outline: none; // фокус на <main> ставится только программно, рамка не нужна
+}
+
+// Видимый фокус при навигации с клавиатуры
+:focus-visible {
+  outline: 2px solid var(--kv-red);
+  outline-offset: 2px;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--kv-red);
+  outline-offset: 2px;
+  box-shadow: none;
+}

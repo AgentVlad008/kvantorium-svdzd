@@ -1,0 +1,32 @@
+---
+// Ссылка со стрелкой: «Все квантумы →» или «← Все новости» (back)
+interface Props {
+	href: string;
+	back?: boolean;
+	class?: string;
+}
+
+const { href, back = false, class: className } = Astro.props;
+---
+
+<a class:list={["arrow-link", className]} href={href}>
+	{back && <span aria-hidden="true">←</span>}
+	<span><slot /></span>
+	{!back && <span aria-hidden="true">→</span>}
+</a>
+
+<style>
+	.arrow-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--kv-space-2);
+		min-height: 44px;
+		color: var(--kv-red);
+		font-weight: 700;
+		line-height: 1.25rem;
+	}
+
+	.arrow-link:hover {
+		color: var(--kv-red);
+	}
+</style>
