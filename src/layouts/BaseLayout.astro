@@ -91,6 +91,7 @@ const structured = {
 				}
 				root.dataset.quality = "auto";
 				function loadPreferences() {
+					root.classList.add("kv-colorful");
 					try {
 						const prefs = JSON.parse(localStorage.getItem("kv-display-v1") || "{}");
 						root.dataset.quality = ["high", "eco"].includes(prefs.quality) ? prefs.quality : "auto";
@@ -102,7 +103,8 @@ const structured = {
 						if (season === false) root.dataset.seasons = "off";
 						if (["dawn", "day", "dusk", "night"].includes(daylight)) root.dataset.daylight = daylight;
 						if (["winter", "spring", "summer", "autumn"].includes(season)) root.dataset.seasons = season;
-						for (const key of ["colorful", "large", "contrast", "plain", "still"]) {
+						root.classList.toggle("kv-colorful", prefs.colorful !== false);
+						for (const key of ["large", "contrast", "plain", "still"]) {
 							root.classList.toggle("kv-" + key, prefs[key] === true);
 						}
 					} catch {}
@@ -173,8 +175,14 @@ const structured = {
 					const effects = root.classList.contains("kv-colorful");
 					root.classList.toggle("kv-daylight", effects && root.dataset.daylight !== "off");
 					root.classList.toggle("kv-seasons", effects && root.dataset.seasons !== "off");
-					const light = root.dataset.daylight || (hour < 6 || hour >= 22 ? "night" : hour < 9 ? "dawn" : hour < 18 ? "day" : "dusk");
-					const season = root.dataset.seasons || ["winter", "spring", "summer", "autumn"][Math.floor((now.getUTCMonth() + 1) % 12 / 3)];
+					const calendar = ["winter", "spring", "summer", "autumn"][Math.floor((now.getUTCMonth() + 1) % 12 / 3)];
+					const season = root.dataset.seasons || calendar;
+					// Условные границы утра, дня, вечера и ночи по местному времени.
+					const [morning, day, evening, night] = {
+						winter: [7, 10, 16, 20], spring: [6, 9, 18, 22],
+						summer: [4, 7, 20, 23], autumn: [6, 9, 17, 21],
+					}[season] || [6, 9, 18, 22];
+					const light = root.dataset.daylight || (hour < morning || hour >= night ? "night" : hour < day ? "dawn" : hour < evening ? "day" : "dusk");
 					root.dataset.light = light;
 					root.dataset.season = season;
 					const map = !root.classList.contains("kv-plain");

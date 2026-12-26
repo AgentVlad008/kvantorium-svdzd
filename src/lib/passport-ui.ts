@@ -90,6 +90,14 @@ function update() {
 	const perfect = Number(readMark("best-express")) >= expressGoal;
 	const level = complete ? (perfect ? 4 : 3) : secrets === secretTotal ? 2 : 1;
 	book.dataset.tier=String(level);
+	const title = document.querySelector("[data-quest-title]");
+	const note = document.querySelector("[data-quest-note]");
+	if (title && note) {
+		title.textContent = level === 4 ? "Квест пройден!" : count ? "Продолжить квест" : "Пройти квест";
+		note.textContent = level === 4 ? "Ас СвДЖД · Открыть паспорт" :
+			complete ? "Остался «Экспресс» · " + expressGoal + " очков" :
+			count ? "Печати в паспорте · " + count + " из " + marks.length : "Открой паспорт путешественника";
+	}
 	text("[data-level]", "Уровень "+level+" из 4");
 	book.querySelectorAll(".level i").forEach((el,i)=>el.classList.toggle("filled",i<level));
 	text("[data-rank]", ["Пассажир","Исследователь","Легенда СвДЖД","Ас СвДЖД"][level-1]);
