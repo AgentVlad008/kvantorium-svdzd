@@ -305,6 +305,9 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 			return [{ name, anchors, narrowAnchors, path, sleepers, train, group, engine, length: 0, samples: [] as RailSample[], entryTravel: null as EntryTravel | null }];
 		});
 
+		// Короткий рывок по пути. Дальше прокрутка плавно догоняет поезд.
+		let boost: {train:SVGGElement; start:number; origin:number} | undefined;
+		const positions = new Map<SVGGElement,number>();
 		let mainY = 0;
 		let eco = false;
 		// В оригинальном режиме поезд рисуется внутри своего пути под стеклом.
@@ -322,6 +325,23 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 		window.addEventListener("kv-quality", syncQuality);
 		window.addEventListener("kv-display", syncQuality);
 		syncQuality();
+		main.addEventListener("click", event => {
+			if (eco || reduced.matches || !(event.target instanceof Element) ||
+				event.target.closest("a,button,input,label,summary,dialog")) return;
+			for (const {train} of routes) {
+				if (train.getAttribute("visibility")!=="visible") continue;
+				const box=train.getBoundingClientRect();
+				if (Math.hypot(event.clientX-box.x-box.width/2,event.clientY-box.y-box.height/2)>30) continue;
+				if (boost?.train===train) return;
+				boost={train,start:performance.now(),origin:positions.get(train)!};
+				requestAnimationFrame(function run() {
+					if (!boost || boost.train!==train) return;
+					drawTrains();
+					if (boost && performance.now()-boost.start<800) requestAnimationFrame(run);
+				});
+				break;
+			}
+		});
 		function drawTrains() {
 			if (!main || !rail) return;
 			const top = eco ? mainY - window.scrollY : main.getBoundingClientRect().top;
@@ -330,6 +350,7 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 				rail.style.setProperty("--rail-header-clearance", `${clearance}px`);
 			}
 			const paused = reduced.matches || document.documentElement.matches(".kv-still, .kv-plain");
+			if (eco || paused) boost=undefined;
 			const viewport = window.innerHeight;
 			const scale = mobile.matches ? 0.8 : 1;
 			const halfWheelbase = 15 * scale;
@@ -349,6 +370,14 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 					distance = entryTravel.distance * progress * (1 + (1 - entryTravel.exitPace) * (1 - progress));
 				} else {
 					distance = distanceAtHeight(samples, focus);
+				}
+				positions.set(train,distance);
+				if (boost?.train===train) {
+					const t=Math.min(1,(performance.now()-boost.start)/780);
+					const lead=Math.min(112,(length-boost.origin)*.7);
+					const delta=Math.abs(distance-boost.origin);
+					if (delta>=240) boost=undefined;
+					else distance=Math.min(length,distance+lead*(1-(1-t)**3)*(1-delta/240));
 				}
 				const rear = atDistance(samples, Math.max(0, distance - halfWheelbase));
 				const front = atDistance(samples, Math.min(length, distance + halfWheelbase));

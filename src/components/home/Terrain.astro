@@ -58,6 +58,10 @@ const islands = Astro.props.inner ? [
 				<g transform={`scale(${Astro.props.inner ? 1 : 360 / shoreRadius[index]})`}>
 			<image data-hill={map.src} x="-360" y="-245" width="720" height="490" />
 				<g class="grove" color="#2e694d" opacity=".72">
+					{index % 2 === 0 && <g class="frost" fill="currentColor" opacity=".8">
+						{[-2,-1,0,1,2].map(n => <path transform={`translate(${n*30} ${n*n*4+22}) rotate(${n*14})`}
+							d="M5 -5a5 2 0 1 0 0 .1M5 5a5 2 0 1 0 0 .1M-9 -2a2 2 0 1 0 0 .1M-14 2a2 2 0 1 0 0 .1"/>)}
+					</g>}
 					{trees.map(([tx,ty],i) => (
 						<g class:list={{ mixed: i%3 !== 0 }} transform={`translate(${tx} ${ty}) rotate(${-rotation}) scale(${.82+i%4*.11})`}>
 							<use href="#fir"/>

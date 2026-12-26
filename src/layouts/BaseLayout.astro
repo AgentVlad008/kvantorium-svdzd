@@ -240,6 +240,7 @@ const structured = {
 			</main>
 		</div>
 		<SiteFooter />
+		<div id="route-light" aria-hidden="true"></div>
 		<Preferences />
 		<Passport />
 		<script>
@@ -249,6 +250,17 @@ const structured = {
 </html>
 
 <style is:global>
+	#route-light {
+		display:none; position:fixed; z-index:2000; right:16px;
+		bottom:max(16px,env(safe-area-inset-bottom)); pointer-events:none;
+		border:2px solid white; border-radius:20px; padding:6px; background:#183631;
+		box-shadow:0 3px 12px #12282233;
+	}
+	#route-light[data-state] {display:grid;gap:4px}
+	#route-light::before, #route-light::after {content:"";width:10px;height:10px;border-radius:50%;background:#526560}
+	#route-light[data-state="stop"]::before {background:#ff5346}
+	#route-light[data-state="go"]::after {background:#61ee91}
+
 	.site-theme {
 		--kv-surface: #f3e5e1;
 		--kv-surface-border: #cbb1b1;

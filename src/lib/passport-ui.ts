@@ -218,10 +218,30 @@ for (const trigger of document.querySelectorAll<HTMLButtonElement>("[data-secret
 }
 let timer=0;
 const notice=document.querySelector<HTMLElement>(".notice")!;
+function celebrate() {
+	const host = [...document.querySelectorAll("dialog[open]")].find(d=>d.matches(":focus-within")) ?? document.querySelector("dialog[open]") ?? document.body;
+	for (let i=0;i<32;i++) {
+		const piece=document.createElement("i");
+		piece.setAttribute("aria-hidden","true");
+		piece.style.cssText=`position:fixed;pointer-events:none;z-index:2000;left:${4+Math.random()*91}vw;top:-16px;width:7px;height:12px;background:${["#e92322","#ffb33b","#158465","#58baff"][i%4]}`;
+		host.append(piece);
+		const fall=piece.animate([{transform:"translateY(0)"},{transform:"translateY(92vh) rotate(540deg)",opacity:0}],{duration:1200+Math.random()*600,delay:Math.random()*280});
+		fall.onfinish=()=>piece.remove();
+	}
+}
 window.addEventListener("kv-stamp",event=>{
+	const before=book.dataset.tier;
 	update();
 	const key=(event as CustomEvent<string>).detail;
-	if (!marks.some(m=>m.dataset.mark===key)) return;
+	const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches && !document.documentElement.matches(".kv-eco,.kv-still");
+	if (motion && before && before!=="4" && book.dataset.tier==="4") celebrate();
+	const mark=marks.find(m=>m.dataset.mark===key);
+	if (!mark) return;
+	if (motion) {
+		mark.classList.add("fresh");
+		mark.addEventListener("animationend",()=>mark.classList.remove("fresh"),{once:true});
+		notice.animate([{scale:"1.25",rotate:"-6deg",opacity:0},{scale:".94",offset:.65},{scale:"1"}],300);
+	}
 	const popup=card.open ? card : document.querySelector("dialog[open]");
 	(popup ?? document.body).append(notice);
 	notice.textContent="✓ Новая печать в паспорте";

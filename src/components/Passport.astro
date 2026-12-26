@@ -235,6 +235,14 @@ const stamps = [
 	.tabs button[aria-pressed=true] {color:white;background:#18564b}
 	p {font-size:14px;line-height:1.4;margin:14px 0}
 	.stamps,.crew {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 4px;text-align:center}
+	@media (prefers-reduced-motion:no-preference) {
+		:global(html:not(.kv-eco,.kv-still)) .earned.fresh :is(.stamp,b) {animation: imprint .42s ease-out}
+	}
+	@keyframes imprint {
+		from {scale:1.55; rotate:-17deg; opacity:0}
+		65% {scale:.88; rotate:3deg}
+		to {scale:1; rotate:0deg}
+	}
 	.stamps>div.earned {color:#213932}
 	.stamps>div {color:#766f60;font-size:12px}
 	.stamp:not(:disabled):is(:hover,:focus-visible) {color:#14564b;border-color:currentColor}

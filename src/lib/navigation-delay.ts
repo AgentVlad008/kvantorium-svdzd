@@ -3,9 +3,13 @@ import { url } from "./url";
 const base = url("/");
 let pending: number | undefined;
 let loading = "";
+let green: number | undefined;
 let unlock: number | undefined;
 
+const signal = document.getElementById("route-light")!;
 function cancelPending() {
+	delete signal.dataset.state;
+	window.clearTimeout(green);
 	window.clearTimeout(pending);
 	pending = undefined;
 }
@@ -40,11 +44,13 @@ document.addEventListener("click", (event) => {
 	event.preventDefault();
 	const href = link.href;
 	if (loading === href) return;
+	signal.dataset.state = "stop";
+	green = window.setTimeout(() => { signal.dataset.state = "go"; }, 140);
 	pending = window.setTimeout(() => {
 		loading = href;
 		// Разрешаем повторную попытку, если загрузка была остановлена.
 		window.clearTimeout(unlock);
-		unlock = window.setTimeout(() => { loading = ""; }, 5000);
+		unlock = window.setTimeout(() => { loading = ""; delete signal.dataset.state; }, 5000);
 		location.assign(href);
 	}, 220);
 });
