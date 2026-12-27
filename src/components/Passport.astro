@@ -30,6 +30,20 @@ const hints: Record<string,string> = {
 	depot: "Рядом с тестом по выбору квантума остановился крошечный состав.",
 	robot: "Открой страницу любого из восьми квантумов. Присмотрись к большой круглой эмблеме рядом с названием.",
 };
+const more: Record<string,string> = {
+	"pin-0": "На главной чуть выше заголовка «Квантумы» нажми на маленький флажок с четырьмя цифрами.",
+	signal: "На главной найди «Как попасть в Кванториум». Нажми на сами номера шагов по очереди от 1 до 3.",
+	clock: "Вернись к заголовку «Дети становятся инженерами». Нажми на часы с текущим временем.",
+	ticket: "Внизу страницы нажми на смайлик в конце строки про пасхалки.",
+	"pin-1": "На главной под карточками квантумов найди флажок с шириной колеи и нажми на него.",
+	year: "На главной рядом с фото технопарка нажми на число над словами «год открытия».",
+	eight: "На главной в блоке «О технопарке» нажми на число над словом «квантумов».",
+	check: "Нажми на смайлик внизу страницы. На открывшемся билете нажми на полоски штрихкода.",
+	"pin-2": "Прокрути главную до конца новостей. Перед фотографиями наставников нажми на флажок с двумя цифрами.",
+	north: "Закрой подсказку и нажми на компас в правом верхнем углу паспорта.",
+	depot: "Открой «Квантумы» через меню сайта. Нажми на маленький поезд рядом с тестом.",
+	robot: "В разделе «Квантумы» открой «Хайтек» и нажми на круглый значок над названием направления.",
+};
 const stamps = [
 	["pin-0","Краевед","M9 34V7m0 2q6-5 12 0t12 0v15q-6 5-12 0t-12 0M5 34h10"],
 	["signal","Диспетчер","M20 31v5m-6 0h12M13 5h14v26H13zM18 11a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0"],
@@ -63,14 +77,25 @@ const stamps = [
 		<div class="summary"><b data-rank></b><span data-total></span></div>
 		<progress aria-label="Собрано печатей"></progress>
 		<p class="goal" data-goal></p>
+		<details class="guide">
+			<summary>Как пройти квест?</summary>
+			<ol>
+				<li>В «Находках» выбери любой «?». Если намёка мало, открой «Ещё подсказка».</li>
+				<li>Закрой паспорт и нажми на спрятанную деталь сайта. Если появится загадка, реши её, чтобы получить печать.</li>
+				<li>За печатями команды загляни на страницу «Наставники». Нажимай на фотографии и отвечай на вопросы.</li>
+				<li>Для высшего уровня собери все печати и набери 330 очков в «Экспрессе». Игра в «Моём депо», в диспетчерской.</li>
+			</ol>
+			<p>Прогресс сохраняется в этом браузере. Открыть паспорт снова можно внизу страницы.</p>
+			<button type="button" data-first>Решить загадку компаса</button>
+		</details>
 		<div class="tabs" role="group" aria-label="Разделы паспорта">
 			{["Находки","Команда","Маршрут","Моё депо"].map((name,i)=><button aria-pressed={i===0?"true":"false"}>{name}</button>)}
 		</div>
 		<section>
-			<p><b data-found></b> · <span data-secret-note>Нажми на «?», чтобы увидеть намёк.</span></p>
+			<p><b data-found></b> · <span data-secret-note>Нажми на «?», чтобы узнать, где искать.</span></p>
 			<div class="stamps">
 				{stamps.map(([key,name,d],i)=><div data-mark={key}>
-					<button type="button" class="stamp" data-hint={hints[key]} aria-haspopup="dialog" aria-label={`Намёк к печати № ${i+1}`}><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d={d}/></svg><span>?</span></button>
+					<button type="button" class="stamp" data-hint={hints[key]} data-more={more[key]} aria-haspopup="dialog" aria-label={`Намёк к печати № ${i+1}`}><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d={d}/></svg><span>?</span></button>
 					<b data-label={name}>№ {String(i+1).padStart(2,"0")}</b>
 				</div>)}
 			</div>
@@ -186,7 +211,7 @@ const stamps = [
 			<use href="#loop-route" class="loop" stroke="#d82521" stroke-width="13" stroke-dasharray="25 800"/>
 		</g>
 	</svg>
-	<h2 id="secret-title"></h2><p aria-live="polite"></p><div class="puzzle"></div><div role="status" class="feedback"></div>
+	<h2 id="secret-title"></h2><p aria-live="polite"></p><details hidden class="more"><summary>Ещё подсказка</summary><p></p></details><div class="puzzle"></div><div role="status" class="feedback"></div>
 </dialog>
 <div class="notice" role="status"></div>
 <script src="../lib/passport-ui.ts"></script>
@@ -344,4 +369,12 @@ const stamps = [
 	@keyframes reverse-clock {to {transform:rotate(-360deg)}}
 	@keyframes arrival {from {transform:translateX(-148px)}}
 	@keyframes laps {to {stroke-dashoffset:-825}}
+	.guide,.more {background:#e8efe6;color:#164e43;border-radius:12px;margin-bottom:12px;font-size:14px;line-height:1.4}
+	.more {margin:0 18px 18px}
+	.guide summary,.more summary {padding:13px;cursor:pointer;font-weight:700}
+	.guide ol {padding:0 14px 0 32px;margin:0}
+	.guide li+li {margin-top:6px}
+	.pages .guide p {padding:10px 14px;margin:0;font-size:13px}
+	.guide button {width:calc(100% - 24px);margin:0 12px 12px;border-radius:10px;background:#154d43;color:white;font-weight:600}
+	#postcard .more p {padding:0 14px 14px;margin:0;font-size:15px}
 </style>

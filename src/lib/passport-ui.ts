@@ -75,6 +75,7 @@ function update() {
 		link.setAttribute("aria-label",link.textContent + (seen ? ", посещён" : ", ещё не посещён"));
 		if (link.dataset.route===quiz) text("[data-result-name]",link.textContent!);
 	}
+	book.querySelector<HTMLButtonElement>("[data-first]")!.hidden=!!readMark("north");
 	const complete = count===marks.length;
 	const gold = count>=24;
 	const secrets = book.querySelectorAll(".stamps .earned").length;
@@ -96,14 +97,14 @@ function update() {
 		title.textContent = level === 4 ? "Квест пройден!" : count ? "Продолжить квест" : "Пройти квест";
 		note.textContent = level === 4 ? "Ас СвДЖД · Открыть паспорт" :
 			complete ? "Остался «Экспресс» · " + expressGoal + " очков" :
-			count ? "Печати в паспорте · " + count + " из " + marks.length : "Открой паспорт путешественника";
+			count ? "Печати в паспорте · " + count + " из " + marks.length : "Найди тайники и собери 27 печатей";
 	}
 	text("[data-level]", "Уровень "+level+" из 4");
 	book.querySelectorAll(".level i").forEach((el,i)=>el.classList.toggle("filled",i<level));
 	text("[data-rank]", ["Пассажир","Исследователь","Легенда СвДЖД","Ас СвДЖД"][level-1]);
 	text("[data-goal]", [
-		"Собери все "+secretTotal+" печатей во вкладке «Находки».",
-		"Реши загадки команды и собери все "+teamTotal+" печатей наставников.",
+		"На сайте "+secretTotal+" тайников. Выбери «?» в «Находках» и отыщи деталь по подсказке.",
+		"На странице «Наставники» нажимай на фото и решай загадки. Собери все "+teamTotal+" печатей команды.",
 		"Набери "+expressGoal+" очков в «Экспрессе» в диспетчерской «Моего депо».",
 		"★ Максимальный уровень! Все печати собраны, «Экспресс» пройден без ошибок."
 	][level-1]);
@@ -117,7 +118,12 @@ function update() {
 }
 for (const opener of document.querySelectorAll<HTMLButtonElement>("[data-passport]")) {
 	opener.hidden=false;
-	opener.onclick=()=>{update();book.showModal();book.scrollTop=0;};
+	opener.onclick=()=>{
+		update();
+		book.querySelector<HTMLDetailsElement>(".guide")!.open=!book.querySelector("progress")!.value;
+		book.showModal();
+		book.scrollTop=0;
+	};
 }
 for (const popup of [book,card]) {
 	popup.querySelector<HTMLButtonElement>(".shut")!.onclick=()=>popup.close();
@@ -144,7 +150,11 @@ const scenes:Record<string,[string,string]>={
 const caption=card.querySelector("p")!;
 const answers=card.querySelector<HTMLElement>(".puzzle")!;
 const feedback=card.querySelector<HTMLElement>(".feedback")!;
+book.querySelector<HTMLButtonElement>("[data-first]")!.onclick=()=>book.querySelector<HTMLButtonElement>(".seal")!.click();
+const extra=card.querySelector<HTMLDetailsElement>(".more")!;
 function prepareCard(title:string, scene?:string) {
+	extra.hidden=true;
+	extra.open=false;
 	card.querySelector("h2")!.textContent=title;
 	card.querySelector("svg")!.toggleAttribute("hidden", !scene);
 	card.querySelectorAll<SVGGElement>("[data-scene]").forEach(g=>g.style.display=g.dataset.scene===scene?"":"none");
@@ -155,6 +165,8 @@ book.querySelectorAll<HTMLButtonElement>("[data-hint]").forEach((hint,i)=>{
 	hint.onclick=()=>{
 		prepareCard("Печать № "+String(i+1).padStart(2,"0"));
 		caption.textContent=hint.dataset.hint!;
+		extra.querySelector("p")!.textContent=hint.dataset.more!;
+		extra.hidden=false;
 		card.showModal();
 	};
 });
