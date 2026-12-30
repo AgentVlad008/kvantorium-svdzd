@@ -12,7 +12,7 @@ jobs:
   sync:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
     steps:
       - name: Проверить изменения и подготовить снимок исходников
         shell: bash
@@ -29,7 +29,18 @@ jobs:
             echo "::error::Код на GitHub изменён вручную. Сначала согласуйте правки с SourceCraft."
             exit 1
           fi
-          git fetch -q --depth=1 https://git.sourcecraft.dev/svdzd/kvantorium.git refs/heads/main
+          # При сетевом сбое не оставляем весь лимит времени одному подключению.
+          for attempt in 1 2 3 4; do
+            echo "Получение исходников из SourceCraft, попытка $attempt/4"
+            if timeout --kill-after=5s 60s git fetch -q --depth=1 https://git.sourcecraft.dev/svdzd/kvantorium.git refs/heads/main; then
+              break
+            fi
+            if (( attempt == 4 )); then
+              echo "::error::Не удалось получить main из SourceCraft за 4 попытки. Копия на GitHub сохранена без изменений."
+              exit 1
+            fi
+            sleep "$((attempt * 10))"
+          done
           source=$(git rev-parse FETCH_HEAD)
           # Содержимое SourceCraft не запускается. Автоматизация остаётся под управлением GitHub.
           tree=$(git ls-tree "$source" | awk '$4 != ".github"' | git mktree)
