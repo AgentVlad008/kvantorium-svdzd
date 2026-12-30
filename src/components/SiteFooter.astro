@@ -64,7 +64,7 @@ const year = new Date().getFullYear();
 			<p class="mb-0">
 			© 2018–{year} Детский технопарк «Кванториум» Свердловской детской железной дороги
 			</p>
-			<p class="mt-2 mb-0">С любовью к Кванториуму ❤️ · <strong>SLS Studio</strong></p>
+			<p class="mt-2 mb-0">С любовью к Кванториуму ❤️ · <img class="studio-logo" src={url("/brand/sls-studio.png")} width="120" height="28" alt="SLS Studio" loading="lazy" /></p>
 		</div>
 	</div>
 </footer>
@@ -157,6 +157,11 @@ const year = new Date().getFullYear();
 	}
 	.smile::after { content: ""; position: absolute; inset: -12px; }
 	.smile:is(:hover,:focus-visible,:active) { color:#53e990; }
+	.studio-logo {
+		width: 7.5rem;
+		height: auto;
+		vertical-align: middle;
+	}
 	.site-footer__copy {
 		margin-top: var(--kv-space-7);
 		padding-top: var(--kv-space-5);
