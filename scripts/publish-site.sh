@@ -18,7 +18,9 @@ if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$(git rev-parse HEA
   echo 'В main уже есть более свежая версия'
   exit 0
 fi
+source=$(git rev-parse HEAD)
 git checkout -b release
 git add -f dist
 commit_site 'Публикация сайта'
 git push origin release -f
+echo "$source" > .git/kv-published

@@ -27,6 +27,11 @@ workflows:
           - name: publish-site
             script:
               - sh scripts/publish-site.sh
+          - name: mirror-github
+            env:
+              KV_GITHUB_DEPLOY_KEY: ${{ secrets.KV_GITHUB_DEPLOY_KEY }}
+            script:
+              - sh scripts/mirror-github.sh
   sync-vk:
     tasks:
       - name: sync-vk
@@ -38,3 +43,8 @@ workflows:
           - name: publish-vk
             script:
               - sh scripts/publish-site.sh vk
+          - name: mirror-github
+            env:
+              KV_GITHUB_DEPLOY_KEY: ${{ secrets.KV_GITHUB_DEPLOY_KEY }}
+            script:
+              - sh scripts/mirror-github.sh
