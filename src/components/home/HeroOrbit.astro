@@ -1,0 +1,24 @@
+---
+import pair from "../../assets/illustrations/characters/kvantorium-pair.svg?raw";
+import train from "../../assets/illustrations/icons/locomotive-overhead.svg";
+
+// Both clipped halves reference the same orbit. Keep the train inside it so
+// the globe and the characters occlude it exactly like the original rails.
+const markup = pair
+	.replace(/id="(lower|upper|a|b|orbit)"/g, 'id="hero-$1"')
+	.replace(/url\(#(lower|upper|a|b)\)/g, 'url(#hero-$1)')
+	.replaceAll('href="#orbit"', 'href="#hero-orbit"')
+	.replace('</g></defs>', `
+		<ellipse id="hero-route" rx="269" ry="79" stroke="none"/>
+		<g data-rail-train data-orbit-train transform="translate(-190 -56) rotate(-16)">
+			<image href="${train.src}" x="-24" y="-7.8" width="48" height="15.6"/>
+		</g>
+	</g></defs>`);
+---
+<div class="orbit" role="img" aria-label="Мальчик и девочка на фоне шара, вокруг которого едет поезд" set:html={markup} />
+<script>
+	import "./orbit-train";
+</script>
+<style>
+	.orbit :global(svg) { display:block; width:100%; height:auto; overflow:visible; }
+</style>

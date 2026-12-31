@@ -28,9 +28,13 @@ const islands = Astro.props.inner ? [
 <div class:list={["terrain", { "terrain--home": !Astro.props.inner }]} aria-hidden="true">
 	<svg width="0" height="0">
 		<defs>
+			{/* На главной высота определяет плотность краски. У подножия видна сетка общей карты. */}
+			{!Astro.props.inner && <filter id="paper-relief" color-interpolation-filters="sRGB">
+				<feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -1.26 0 0 1.65 0"/>
+			</filter>}
 			{Object.entries(palettes).map(([season, colors]) => (
 				<filter id={`relief-${season}`} color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
-					<feColorMatrix values="1.4 0 0 0 -.25  1.4 0 0 0 -.25  1.4 0 0 0 -.25  0 0 0 1 0"/>
+					<feColorMatrix values={`1.4 0 0 0 -.25  1.4 0 0 0 -.25  1.4 0 0 0 -.25  ${Astro.props.inner ? "0 0 0 1 0" : "-1.26 0 0 1.65 0"}`}/>
 					<feComponentTransfer>
 						<feFuncR type="table" tableValues={channel(colors, 0)}/>
 						<feFuncG type="table" tableValues={channel(colors, 2)}/>
@@ -51,7 +55,7 @@ const islands = Astro.props.inner ? [
 		</defs>
 	</svg>
 	{islands.map(([x,y,w,rotation], index) => {
-		const {trees} = details[index];
+		const {trees, summit} = details[index];
 		const map = maps[`../../assets/terrain/hill-${index}.webp`].default;
 		return (
 			<svg viewBox="-360 -245 720 490" style={`left:${x}%;--top:${y}%;--size:${w}vw;--angle:${rotation}deg;rotate:var(--angle)`}>
@@ -62,6 +66,12 @@ const islands = Astro.props.inner ? [
 						{[-2,-1,0,1,2].map(n => <path transform={`translate(${n*30} ${n*n*4+22}) rotate(${n*14})`}
 							d="M5 -5a5 2 0 1 0 0 .1M5 5a5 2 0 1 0 0 .1M-9 -2a2 2 0 1 0 0 .1M-14 2a2 2 0 1 0 0 .1"/>)}
 					</g>}
+					{!Astro.props.inner && ![2,5,9].includes(index) && summit && (
+						<g transform={`translate(${summit[0]} ${summit[1]}) rotate(${-rotation})`}>
+							<path d="M0 -8 8 6H-8Z" stroke="currentColor" fill="none" stroke-width="1.6"/>
+							<circle r="1.6" fill="currentColor"/>
+						</g>
+					)}
 					{trees.map(([tx,ty],i) => (
 						<g class:list={{ mixed: i%3 !== 0 }} transform={`translate(${tx} ${ty}) rotate(${-rotation}) scale(${.82+i%4*.11})`}>
 							<use href="#fir"/>
@@ -92,7 +102,7 @@ const islands = Astro.props.inner ? [
 			const eco = document.documentElement.classList.contains("kv-eco");
 			for (const image of hills) {
 				if (image.hasAttribute("href")) continue;
-				if (eco) observer.observe(image);
+				if (eco || image.closest(".terrain--home")) observer.observe(image);
 				else {
 					observer.unobserve(image);
 					loadHill(image);
@@ -156,7 +166,7 @@ const islands = Astro.props.inner ? [
 		transform: scaleX(-1);
 		fill: #22495a;
 	}
-	.kv-daylight[data-light="dawn"] .terrain image { opacity: .93; }
+	.kv-daylight[data-light="dawn"] :is(.terrain image, .station-relief) { opacity: .93; }
 	.kv-daylight[data-light="dawn"] .site-theme [data-rail-station] > rect:first-child {
 		fill: #fff0cd;
 		stroke: #8a6760;
@@ -204,7 +214,8 @@ const islands = Astro.props.inner ? [
 		--crown: #e97932;
 		--twig: #793b2c;
 	}
-	.kv-seasons[data-season] .terrain image { filter: var(--relief); }
+	:is(.terrain--home image, .station-relief) { filter: url(#paper-relief); }
+	.kv-seasons[data-season] :is(.terrain image, .station-relief) { filter: var(--relief); }
 	.terrain .deciduous { display: none; }
 	.kv-seasons:not([data-season="winter"]) .terrain .mixed use:first-child { display: none; }
 	.kv-seasons:not([data-season="winter"]) .terrain .mixed .deciduous {
@@ -236,12 +247,12 @@ const islands = Astro.props.inner ? [
 			var(--ground);
 	}
 	.kv-daylight:is([data-light="dawn"],[data-light="day"],[data-light="dusk"]) .terrain .fir-shadow { display: inline; }
-	.kv-daylight:is([data-light="dawn"],[data-light="day"],[data-light="dusk"]) .terrain svg[viewBox] > g {
+	.kv-daylight:is([data-light="dawn"],[data-light="day"],[data-light="dusk"]) .terrain:not(.terrain--home) svg[viewBox] > g {
 		/* Компенсируем поворот острова, чтобы все тени смотрели в одну сторону. */
 		--direction: calc(var(--shadow-angle) - var(--angle));
 		filter: drop-shadow(calc(var(--shadow-length, 10px) * cos(var(--direction))) calc(var(--shadow-length, 10px) * sin(var(--direction))) 5px var(--shadow-color));
 	}
-	.kv-daylight[data-light="dusk"] .terrain image { opacity: .84; }
+	.kv-daylight[data-light="dusk"] :is(.terrain image, .station-relief) { opacity: .84; }
 	.kv-daylight[data-light="dusk"] .site-theme .map-light {
 		filter: drop-shadow(0 0 4px #ff8833);
 	}
@@ -257,7 +268,7 @@ const islands = Astro.props.inner ? [
 		background-color: transparent;
 		opacity: .74;
 	}
-	.kv-night.kv-daylight[data-light="night"] .terrain image { opacity: var(--night-relief, .42); }
+	.kv-night.kv-daylight[data-light="night"] :is(.terrain image, .station-relief) { opacity: var(--night-relief, .42); }
 	.kv-night.kv-daylight[data-light="night"] .grove { color: #0a2033; }
 	.kv-daylight:is([data-light="night"],[data-light="dusk"]) .map-light { display: inline; }
 </style>

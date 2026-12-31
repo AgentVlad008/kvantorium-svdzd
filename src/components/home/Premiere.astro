@@ -1,0 +1,95 @@
+---
+import mark from "../../assets/logos/kvantorium-mark.svg";
+---
+<button type="button" class="premiere" hidden aria-label="Пропустить заставку">
+	<img src={mark.src} width="94" height="94" alt="" />
+	<span aria-hidden="true"><sup>V</sup>1<i>.</i>0</span>
+	<small>Пропустить →</small>
+</button>
+<script is:inline>
+	(() => {
+		const intro = document.currentScript.previousElementSibling;
+		try {
+			if (location.hash || scrollY || sessionStorage.getItem('kv-intro') ||
+				document.documentElement.matches('.kv-eco,.kv-still,.kv-plain,.kv-contrast') ||
+				matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+			sessionStorage.setItem('kv-intro','1');
+			intro.hidden = false;
+			const end = () => { intro.hidden = true; window.removeEventListener('keydown',end); };
+			intro.onclick = end;
+			window.addEventListener('keydown',end);
+			window.addEventListener('scroll',end,{once:true});
+			setTimeout(end,1800);
+		} catch {}
+	})();
+</script>
+<dialog id="film" aria-label="Презентация Кванториума">
+	<button aria-label="Закрыть ролик" type="button" autofocus>×</button>
+	<video playsinline controls preload="none" aria-label="Кванториум СвДЖД. Сайт и квест под музыку"></video>
+</dialog>
+<script>
+	const film = document.querySelector<HTMLDialogElement>('#film')!;
+	const video = film.querySelector('video')!;
+	const link = document.querySelector<HTMLAnchorElement>('[data-film]')!;
+	link.addEventListener('click', e => {
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !film.showModal) return;
+		e.preventDefault();
+		film.showModal();
+		video.src = link.href;
+		video.play().catch(()=>{});
+	});
+	film.addEventListener('click',e=>{if(e.target !== video) film.close()});
+	film.addEventListener('close',()=>{video.pause();video.removeAttribute('src');video.load()});
+	const hero = document.querySelector<HTMLElement>('.hero')!;
+	const art = hero.querySelector<HTMLElement>('.hero__art')!;
+	const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+	const enabled = () => motion.matches && !document.documentElement.matches('.kv-eco,.kv-still,.kv-plain,.kv-contrast');
+	function reset(){art.style.removeProperty('--island-x');art.style.removeProperty('--island-y')}
+	hero.addEventListener('pointermove', e => {
+		if(e.pointerType!=='mouse'||!enabled())return;
+		art.style.setProperty('--island-x', (e.clientX/innerWidth-.5)*18+'px');
+		art.style.setProperty('--island-y', (e.clientY/innerHeight-.5)*12+'px');
+	});
+	hero.addEventListener('pointerleave',reset);
+	window.addEventListener('kv-display',reset);
+	window.addEventListener('kv-quality',reset);
+	if(enabled() && 'IntersectionObserver' in window){
+		const observer = new IntersectionObserver(entries=>{
+			for(const entry of entries) if(entry.isIntersecting){
+				observer.unobserve(entry.target);
+				if(enabled())entry.target.animate([{opacity:.3,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'});
+			}
+		});
+		document.querySelectorAll('.quantum-grid > li').forEach(el=>observer.observe(el));
+	}
+</script>
+<style>
+	.premiere:not([hidden]){display:grid;place-items:center;position:fixed;inset:0;z-index:9999;width:100%;height:100%;background:#faf8f3;border:0;color:#201f24;animation:open-map 1.7s both;overflow:hidden}
+	.premiere>*{grid-area:1/1}
+	.premiere img{border-radius:24%;box-shadow:0 12px 26px #97242138;animation:badge .84s both}
+	.premiere span{font:800 clamp(66px,13vw,144px)/1 Unbounded,sans-serif;animation:version 1s .64s both;transform-origin:78% 50%}
+	.premiere sup,.premiere i{color:#dc171f;font-style:normal}
+	.premiere sup{font-size:.36em;top:-1.04em}
+	.premiere small{position:absolute;bottom:10%;font-size:15px}
+	@keyframes open-map{0%,74%{opacity:1}100%{opacity:0}}
+	@keyframes badge{0%{transform:perspective(500px) rotateY(-72deg) scale(.5)}60%{transform:rotateY(0)}100%{transform:scale(.6);opacity:0}}
+	@keyframes version{0%{opacity:0;transform:scale(.6)}24%,54%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateX(-27%) scale(7)}}
+	#film{position:fixed;inset:0;margin:auto;padding:0;border:0;background:#08090b;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;color:white}
+	#film[open]{display:grid;place-items:center}
+	#film video{width:100%;max-height:100dvh;aspect-ratio:16/9}
+	#film button{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:1;border:1px solid #fff8;background:#111b;color:white;border-radius:50%;width:46px;height:46px;font:30px/1 sans-serif}
+	:global(html:has(#film[open])){overflow:hidden}
+	:global(.home-effects .site-header__mark){box-shadow:inset 0 2px 3px #fff6,0 3px 6px #9d1c1c25}
+	:global(.home-effects .quantum-card__icon){box-shadow:0 3px 0 #d9d4c9,0 6px 12px #50352016,inset 0 2px 3px white}
+	:global(.home-effects #passport .level i.filled){height:16px;width:16px;border:2px solid #d5a047;border-radius:50%;background:radial-gradient(circle at 30% 20%,#42a58a,#174338);box-shadow:0 2px 3px #432b1938}
+	@media(prefers-reduced-motion:no-preference){
+		:global(html:not(.kv-still,.kv-eco,.kv-plain) .home-effects #passport[open] header){transform-origin:left;animation:cover .46s ease-out}
+		:global(html:not(.kv-still,.kv-eco,.kv-plain) .home-effects #passport[open] .earned .stamp){animation:imprint .32s ease-out}
+		:global(html:not(.kv-still,.kv-eco,.kv-plain) .home-effects .premiere:not([hidden]) ~ .hero h1){animation:heading .65s 1.12s both}
+		:global(html:not(.kv-still,.kv-eco,.kv-plain) .home-effects .hero .btn){transition:transform .24s,box-shadow .24s}
+		:global(html:not(.kv-still,.kv-eco,.kv-plain) .home-effects .hero .btn:hover){transform:translateY(-2px);box-shadow:0 7px 18px #b3111830}
+	}
+	@keyframes heading{from{opacity:0;translate:0 14px}}
+	@keyframes cover{from{transform:perspective(850px) rotateY(-60deg)}}
+	@keyframes imprint{from{scale:1.28;opacity:0}70%{scale:.93}}
+</style>

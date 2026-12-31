@@ -1,8 +1,11 @@
 ---
 import MapClock from "../MapClock.astro";
-import pair from "../../assets/illustrations/characters/kvantorium-pair.svg";
+import { url } from "../../lib/url";
+import HeroOrbit from "./HeroOrbit.astro";
+import Premiere from "./Premiere.astro";
 ---
 
+<Premiere />
 <section class="section hero position-relative" aria-labelledby="hero-title">
 	<div class="container">
 		<div class="row align-items-center gy-7">
@@ -13,36 +16,69 @@ import pair from "../../assets/illustrations/characters/kvantorium-pair.svg";
 				</div>
 				<h1 id="hero-title" class="mb-5">Дети становятся<br class="d-none d-lg-inline" /> инженерами</h1>
 				<p class="lead mb-6">
-					Ребята собирают роботов, создают 3D-модели и снимают социальную рекламу.
+					Ребята собирают роботов, создают 3D‑модели и снимают социальную рекламу.
 				</p>
 				<div class="hero__actions">
 					<a class="btn btn-primary hero__action" href="#kvantumy">Выбрать квантум <span aria-hidden="true">→</span></a>
-					<button class="quest" type="button" data-passport hidden aria-haspopup="dialog" aria-controls="passport">
-						<svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-							<rect x="5" y="3" width="22" height="26" rx="4"/>
-							<circle cx="16" cy="14" r="7"/>
-							<path d="M16 7q-6 7 0 14 6-7 0-14M9 14h14M11 25h10"/>
-						</svg>
-						<span><strong data-quest-title>Пройти квест</strong><small data-quest-note>Найди тайники и собери 27 печатей</small></span>
-						<span class="stub" aria-hidden="true">→</span>
-					</button>
+					<a class="play" aria-label="Смотреть ролик, 58 секунд" data-film href={url("/film/kvantorium.mp4")} aria-haspopup="dialog">
+						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.7"/><path d="M10 7.8v8.4l6.5-4.2z" fill="currentColor"/></svg>
+						<span class="d-none d-sm-inline">Смотреть ролик</span><span class="d-sm-none">Ролик</span> <small>0:58</small>
+					</a>
 				</div>
+				<button class="quest" type="button" data-passport hidden aria-haspopup="dialog" aria-controls="passport">
+					<svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+						<rect x="5" y="3" width="22" height="26" rx="4"/>
+						<circle cx="16" cy="14" r="7"/>
+						<path d="M16 7q-6 7 0 14 6-7 0-14M9 14h14M11 25h10"/>
+					</svg>
+					<span><strong data-quest-title>Пройти квест</strong><small data-quest-note>Найди тайники и собери 27 печатей</small></span>
+					<span class="stub" aria-hidden="true">→</span>
+				</button>
 			</div>
 			<div class="col-12 col-lg-5 hero__sky">
-				<img
-					class="hero__art"
-					src={pair.src}
-					width={pair.width}
-					height={pair.height}
-					alt="Двое ребят на фоне железнодорожных путей"
-					fetchpriority="high"
-				/>
+				<div class="hero__art">
+					<HeroOrbit />
+				</div>
 			</div>
 		</div>
 	</div>
 </section>
 
 <style>
+	.play {
+		display:inline-flex; gap:10px; align-items:center; justify-content:center;
+		font-weight:650; color:inherit; text-decoration:none; padding:14px 20px;
+		border:1px solid currentColor; border-radius:12px; min-height:50px;
+	}
+	.play small {font-size:13px;font-variant-numeric:tabular-nums;opacity:.8}
+	.play:hover {background:#ffffff36}
+	.hero__sky {position:relative; isolation:isolate}
+	.hero__art {position:relative; transform:translate(var(--island-x,0px),var(--island-y,0px))}
+	.quest {margin-top:20px}
+	@media(max-width:991.98px){
+		.hero__sky {max-width:470px;margin-inline:auto}
+		.hero .row {row-gap:16px}
+	}
+	@media(max-width:575.98px){
+		.hero .hero__actions {gap:10px;display:grid;grid-template-columns:1.55fr 1fr}
+		.hero .hero__action {font-size:clamp(14px,4vw,16px);padding:10px 4px;gap:6px}
+		.hero .lead {font-size:17px;line-height:1.43;margin-bottom:22px!important}
+		.hero h1 {margin-bottom:16px!important}
+		.hero.section {padding-top:32px}
+		.hero .play {gap:6px;font-size:15px;padding:8px 4px}
+		.hero .play small {font-size:11px}
+		@media(max-width:379px){.hero .play small,.hero .hero__action span {display:none}}
+		.play {width:100%;padding:10px}
+		.hero__sky {width:100%;margin-top:0}
+		.quest {margin-top:12px}
+	}
+	@media(min-width:992px) and (max-width:1199.98px){
+		.hero .hero__action,.hero .play {padding:14px;font-size:16px}
+	}
+	@media(prefers-reduced-motion:no-preference){
+		:global(html:not(.kv-still,.kv-eco,.kv-plain)) .hero__art {transition:transform .5s ease-out}
+	}
+
 	.hero__actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; }
 	.quest:not([hidden]) { display: flex; }
 	.quest {

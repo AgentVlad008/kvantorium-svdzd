@@ -64,7 +64,15 @@ const year = new Date().getFullYear();
 			<p class="mb-0">
 			© 2018–{year} Детский технопарк «Кванториум» Свердловской детской железной дороги
 			</p>
-			<p class="mt-2 mb-0">С любовью к Кванториуму ❤️ · <img class="studio-logo" src={url("/brand/sls-studio.png")} width="120" height="28" alt="SLS Studio" loading="lazy" /></p>
+			<p class="mt-2 mb-0">С любовью к Кванториуму ❤️ · <svg class="studio-logo" viewBox="0 0 704 164" width="120" height="28" role="img" aria-label="SLS Studio">
+				<defs>
+					<filter id="studio-transparent" color-interpolation-filters="sRGB">
+						<!-- Red separates the artwork from black. Blue distinguishes white lettering. -->
+						<feColorMatrix values="0 0 .1 0 .9  0 0 .6 0 .4  0 0 1.18 0 -.18  1.28 0 0 0 -.04"/>
+					</filter>
+				</defs>
+				<image href={url("/brand/sls-studio.png")} width="704" height="164" filter="url(#studio-transparent)"/>
+			</svg></p>
 		</div>
 	</div>
 </footer>
