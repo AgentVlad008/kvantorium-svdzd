@@ -12,9 +12,12 @@ jobs:
   sync:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 7
-    steps:
+    timeout-minutes: 4
+    outputs: &result
+      retry: ${{ steps.snapshot.outputs.retry }}
+    steps: &mirror
       - name: Проверить изменения и подготовить снимок исходников
+        id: snapshot
         shell: bash
         run: |
           set -euo pipefail
@@ -29,18 +32,16 @@ jobs:
             echo "::error::Код на GitHub изменён вручную. Сначала согласуйте правки с SourceCraft."
             exit 1
           fi
-          # При сетевом сбое не оставляем весь лимит времени одному подключению.
-          for attempt in 1 2 3 4; do
-            echo "Получение исходников из SourceCraft, попытка $attempt/4"
-            if timeout --kill-after=5s 60s git fetch -q --depth=1 https://git.sourcecraft.dev/svdzd/kvantorium.git refs/heads/main; then
-              break
-            fi
-            if (( attempt == 4 )); then
-              echo "::error::Не удалось получить main из SourceCraft за 4 попытки. Копия на GitHub сохранена без изменений."
+          # При сетевой ошибке повторяем на новой виртуальной машине.
+          if ! timeout --kill-after=5s 75s git fetch -q --depth=1 https://git.sourcecraft.dev/svdzd/kvantorium.git refs/heads/main; then
+            if [[ "$GITHUB_JOB" == "last_try" ]]; then
+              echo "::error::Три машины GitHub не смогли получить main из SourceCraft. Код не изменён."
               exit 1
             fi
-            sleep "$((attempt * 10))"
-          done
+            echo "::warning::SourceCraft недоступен. Повторяем на другой машине."
+            echo 'retry=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           source=$(git rev-parse FETCH_HEAD)
           # Содержимое SourceCraft не запускается. Автоматизация остаётся под управлением GitHub.
           tree=$(git ls-tree "$source" | awk '$4 != ".github"' | git mktree)
@@ -61,3 +62,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
+  retry:
+    needs: sync
+    if: needs.sync.outputs.retry == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs: *result
+    steps: *mirror
+  last_try:
+    needs: retry
+    if: needs.retry.outputs.retry == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps: *mirror
