@@ -310,16 +310,10 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 		const positions = new Map<SVGGElement,number>();
 		let mainY = 0;
 		let eco = false;
-		// В оригинальном режиме поезд рисуется внутри своего пути под стеклом.
-		// В экономном перемещаем тот же рисунок в маленький независимый слой.
+		// Двигаем только маленькие SVG, оставляя полотно рельсов неподвижным.
+		for (const { train, engine } of routes) engine.append(train);
 		function syncQuality() {
-			const next = document.documentElement.classList.contains("kv-eco");
-			if (next === eco) return;
-			eco = next;
-			for (const { train, group, engine } of routes) {
-				train.removeAttribute("transform");
-				(eco ? engine : group).append(train);
-			}
+			eco = document.documentElement.classList.contains("kv-eco");
 			drawTrains();
 		}
 		window.addEventListener("kv-quality", syncQuality);
@@ -344,10 +338,12 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 		});
 		function drawTrains() {
 			if (!main || !rail) return;
-			const top = eco ? mainY - window.scrollY : main.getBoundingClientRect().top;
+			const top = mainY - window.scrollY;
 			if (!eco) {
 				const clearance = Math.max(0, (header?.getBoundingClientRect().bottom ?? 0) + 8 - top);
-				rail.style.setProperty("--rail-header-clearance", `${clearance}px`);
+				rail.style.clipPath = engines!.style.clipPath = `inset(${clearance}px 0 0)`;
+			} else {
+				rail.style.clipPath = engines!.style.clipPath = "";
 			}
 			const paused = reduced.matches || document.documentElement.matches(".kv-still, .kv-plain");
 			if (eco || paused) boost=undefined;
@@ -386,8 +382,8 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 				const angle = Math.atan2(front.y - rear.y, front.x - rear.x) * 180 / Math.PI;
 				crossingOccupied ||= Math.hypot(x - signalX, y - signalY) < 52;
 				if (train.getAttribute("visibility") !== "visible") train.setAttribute("visibility", "visible");
-				if (eco) engine.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${angle}deg) scale(${scale})`;
-				else train.setAttribute("transform", `translate(${x} ${y}) rotate(${angle}) scale(${scale})`);
+				engine.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${angle}deg) scale(${scale})`;
+
 			}
 			const color = crossingOccupied ? "#d35d6d" : "#79ac8b";
 			if (junctionSignal && junctionSignal.getAttribute("fill") !== color) junctionSignal.setAttribute("fill", color);
@@ -534,10 +530,6 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 </script>
 
 <style>
-	:global(html:not(.kv-eco)) .page-rail {
-		clip-path: inset(var(--rail-header-clearance, 0px) 0 0);
-	}
-	:global(html:not(.kv-eco)) .rail-engines { display: none; }
 	.rail-engine {
 		position: absolute;
 		left: -28px;

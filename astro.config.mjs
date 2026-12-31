@@ -1,3 +1,4 @@
+import { compactAssets } from './scripts/assets.mjs';
 // @ts-check
 import { sitemap } from "./scripts/sitemap.mjs";
 import { defineConfig } from 'astro/config';
@@ -9,7 +10,7 @@ const REPO = 'kvantorium';
 
 // https://astro.build/config
 export default defineConfig({
-	integrations: [sitemap(`https://${ORG}.sourcecraft.site/${REPO}/`, `https://${REPO}--${ORG}.sourcecraft.site/`)],
+	integrations: [compactAssets(`/${REPO}/`), sitemap(`https://${ORG}.sourcecraft.site/${REPO}/`, `https://${REPO}--${ORG}.sourcecraft.site/`)],
 	site: `https://${ORG}.sourcecraft.site`,
 	base: `/${REPO}/`,
 	// Статический сайт: после сборки в dist/ лежат обычные HTML/CSS-файлы, их можно положить на любой сервер.

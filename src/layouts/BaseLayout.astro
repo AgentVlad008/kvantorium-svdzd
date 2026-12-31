@@ -227,6 +227,29 @@ const structured = {
 				tick();
 			})();
 		</script>
+		<script is:inline>
+			// Retry a failed local picture once, without reloading the page.
+			const retriedPictures = new WeakMap();
+			document.addEventListener("error", event => {
+				const image = event.target;
+				if (!(image instanceof HTMLImageElement || image instanceof SVGImageElement)) return;
+				const attr = image instanceof HTMLImageElement ? "src" : "href";
+				const src = image.getAttribute(attr);
+				if (!src) return;
+				let address;
+				try { address = new URL(src, document.baseURI); } catch { return; }
+				if (address.origin !== location.origin || !/^https?:$/.test(address.protocol)) return;
+				// Галерея использует один элемент для разных фотографий.
+				if (retriedPictures.get(image) === address.href) return;
+				retriedPictures.set(image, address.href);
+				setTimeout(() => {
+					if (!image.isConnected || image.getAttribute(attr) !== src) return;
+					if (image instanceof HTMLImageElement && (!image.complete || image.naturalWidth)) return;
+					image.removeAttribute(attr);
+					image.setAttribute(attr, src);
+				}, 3500 + Math.random() * 2000);
+			}, true);
+		</script>
 	</head>
 	<body class:list={["site-theme", homeEffects ? "home-effects" : "inner-page"]}>
 		<a class="visually-hidden-focusable skip-link" href="#main">Перейти к содержимому</a>

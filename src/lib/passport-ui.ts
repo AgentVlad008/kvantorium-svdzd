@@ -1,3 +1,5 @@
+import "./ticket";
+import "./dispatch";
 import { mentorPuzzles } from "./mentor-puzzles";
 import { resetProgress, canSave, expressGoal, readMark, record } from "./passport";
 
