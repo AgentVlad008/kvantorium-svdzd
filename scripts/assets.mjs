@@ -26,8 +26,29 @@ export function compactAssets(base) {
         }
         html = html.replace(/src="[^"]*\/_astro\/((?:screwdriver|globe|gear-red|circuit|book|lightning)\.[\w-]+\.svg)"/g,
           (_, name) => 'src="data:image/svg+xml;base64,' + asset(name) + '"');
-        writeFileSync(path, html);
+        writeFileSync(path, securePage(html));
       }
     }
   }};
+}
+
+// Hash the static build's inline scripts. No runtime HTML or event handlers are trusted.
+function securePage(html) {
+  const hashes = new Set();
+  for (const [, attrs, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (!code || attrs.includes('application/ld+json')) continue;
+    const digest = createHash('sha256').update(code.replace(/\r\n?/g, '\n')).digest('base64');
+    hashes.add("'sha256-" + digest + "'");
+  }
+  const policy = [
+    "default-src 'self'", "base-uri 'none'", "object-src 'none'", "form-action 'self'",
+    "script-src 'self' " + [...hashes].join(' '), "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline'", "font-src 'self' data:", "img-src 'self' data: blob:",
+    "media-src 'self' blob:", "connect-src 'self' blob:", "frame-src https://yandex.ru",
+    "worker-src 'none'"
+  ].join('; ');
+  const charset = '<meta charset="utf-8">';
+  if (!html.includes(charset)) throw Error('Missing charset before CSP');
+  return html.replace(charset, charset + '<meta http-equiv="Content-Security-Policy" content="' +
+    policy + '"><meta name="referrer" content="strict-origin-when-cross-origin">');
 }

@@ -10,6 +10,18 @@ async function request(url) {
   return response;
 }
 
+// Limit the decoded stream even when Content-Length is missing.
+async function boundedBody(response, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.byteLength;
+    if (size > limit) throw Error('Превышен лимит размера ответа ВК');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
 // Читаем только JSON стены указанного сообщества. Скрипты страницы не исполняются.
 function wall(html) {
   const start = html.search(/"method":"wall\.get","request":\{"domain":"-165917495"/);
@@ -40,16 +52,16 @@ function paragraph(line) {
 }
 
 const response = await request('https://vk.com/kvantoriumsvdzd');
-const data = await response.arrayBuffer();
+const data = await boundedBody(response, 16 * 1024 * 1024);
 const encoding = /windows-1251/i.test(response.headers.get('content-type') + new TextDecoder().decode(data.slice(0,4096))) ? 'windows-1251' : 'utf-8';
 const items = wall(new TextDecoder(encoding).decode(data));
-if (!items?.length) throw Error('ВК не вернул записи');
+if (!Array.isArray(items) || !items.length) throw Error('ВК не вернул записи');
 const known = new Set(readdirSync(dir).filter(f => f.endsWith('.md')).map(f =>
   readFileSync(resolve(dir,f),'utf8').match(/vk\.com\/wall(-?\d+_\d+)/)?.[1]));
 // Последний пост, уже оформленный вручную. Не переносим старый архив.
 const cutoff = Date.parse('2026-12-17T18:18:00+05:00');
-const posts = items.filter(p => p.date*1000 > cutoff && !p.marked_as_ads &&
-  Number.isSafeInteger(p.id) && Number.isSafeInteger(p.owner_id) &&
+const posts = items.slice(0, 10).filter(p => p?.owner_id === -165917495 && Number.isSafeInteger(p.date) && p.date*1000 > cutoff && !p.marked_as_ads &&
+  Number.isSafeInteger(p.id) && p.id > 0 &&
   !known.has(p.owner_id + '_' + p.id));
 console.log('Записей в ВК:', items.length, 'новых:', posts.length);
 if (posts.length && process.argv.includes('--ci')) execFileSync('npm',['ci'],{stdio:'inherit'});
@@ -66,14 +78,19 @@ for (const post of posts) {
   if (!photos.length) photos.push(...(original?.attachments ?? []).filter(a=>a.type==='photo'));
   const gallery = [];
   const slug = 'vk-' + id.replace('-', 'club');
-  for (const {photo} of photos) {
+  for (const {photo} of photos.slice(0, 10)) {
     const best = photo.sizes.slice().sort((a,b)=>b.width-a.width)[0];
     const url = new URL(best.url);
-    if (url.protocol !== 'https:' || !/\.(userapi\.com|vkuserphoto\.ru|vkuserphoto\.com)$/.test(url.hostname)) throw Error('Неизвестный источник фото');
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || !/\.(userapi\.com|vkuserphoto\.ru|vkuserphoto\.com)$/.test(url.hostname)) throw Error('Неизвестный источник фото');
     const {default: sharp} = await import('sharp');
     const file = slug + '-' + gallery.length + '.webp';
     const image = await request(url);
-    await sharp(Buffer.from(await image.arrayBuffer()),{limitInputPixels:50000000})
+    const bytes = await boundedBody(image, 20 * 1024 * 1024);
+    const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+    const png = bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'));
+    const webp = bytes.toString('latin1',0,4)==='RIFF' && bytes.toString('latin1',8,12)==='WEBP';
+    if (!jpeg && !png && !webp) throw Error('Ожидалась фотография JPEG, PNG или WebP');
+    await sharp(bytes,{limitInputPixels:50000000})
       .rotate().resize(1800,1800,{fit:'inside',withoutEnlargement:true}).webp({quality:86}).toFile(resolve(dir,file));
     gallery.push({src:'./'+file,alt:title+' — фото '+(gallery.length+1)});
   }

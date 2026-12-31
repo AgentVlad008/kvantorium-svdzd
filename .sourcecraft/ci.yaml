@@ -2,6 +2,8 @@
 # откуда её показывает SourceCraft Sites (см. sites.yaml). Ветку release руками не трогаем.
 on:
   schedule:
+    - workflows: availability
+      interval: 60m
     - workflows: sync-vk
       interval: 30m
   push:
@@ -48,3 +50,11 @@ workflows:
               KV_GITHUB_DEPLOY_KEY: ${{ secrets.KV_GITHUB_DEPLOY_KEY }}
             script:
               - sh scripts/mirror-github.sh
+  availability:
+    tasks:
+      - name: check-site
+        cubes:
+          - name: check-home
+            image: node:24-slim
+            script:
+              - node scripts/check-site.mjs

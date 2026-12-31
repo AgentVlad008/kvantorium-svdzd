@@ -71,7 +71,7 @@ const structured = {
 				<meta property="og:site_name" content={org.name} />
 				<meta property="og:locale" content="ru_RU" />
 				{article?.image && <meta property="og:image" content={new URL(article.image, Astro.site).href} />}
-				<script is:inline type="application/ld+json" set:html={JSON.stringify(structured).replaceAll("<", "\u003c")} />
+				<script is:inline type="application/ld+json" set:html={JSON.stringify(structured).replaceAll("<", "\\u003c")} />
 			</>
 		)}
 		<script is:inline>
