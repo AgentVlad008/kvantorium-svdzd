@@ -24,7 +24,9 @@ async function boundedBody(response, limit) {
 
 // Читаем только JSON стены указанного сообщества. Скрипты страницы не исполняются.
 function wall(html) {
-  const start = html.search(/"method":"wall\.get","request":\{"domain":"-165917495"/);
+  const request = [...html.matchAll(/"method"\s*:\s*"wall\.get"\s*,\s*"request"\s*:\s*\{([^{}]{0,4096})\}/g)]
+    .find(m => /"(?:domain|owner_id)"\s*:\s*"?-165917495"?(?=\s*[,}]|\s*$)/.test(m[1]));
+  const start = request?.index ?? -1;
   const key = '"response":';
   const pos = html.indexOf(key, start);
   if (start < 0 || pos < 0) throw Error('Стена ВК недоступна');
@@ -51,11 +53,21 @@ function paragraph(line) {
   return line.trim().replace(/[!-/:-@\x5b-\x60{-~]/g, c => '&#' + c.charCodeAt(0) + ';');
 }
 
-const response = await request('https://vk.com/kvantoriumsvdzd');
-const data = await boundedBody(response, 16 * 1024 * 1024);
-const encoding = /windows-1251/i.test(response.headers.get('content-type') + new TextDecoder().decode(data.slice(0,4096))) ? 'windows-1251' : 'utf-8';
-const items = wall(new TextDecoder(encoding).decode(data));
-if (!Array.isArray(items) || !items.length) throw Error('ВК не вернул записи');
+async function readWall() {
+  for (const path of ['wall-165917495','wall-165917495?own=1','kvantoriumsvdzd']) {
+    try {
+      const response = await request('https://vk.com/' + path);
+      const data = await boundedBody(response, 16 * 1024 * 1024);
+      const encoding = /windows-1251/i.test(response.headers.get('content-type') + data.toString('ascii',0,4096)) ? 'windows-1251' : 'utf-8';
+      const posts = wall(new TextDecoder(encoding).decode(data));
+      if (Array.isArray(posts) && posts.length) return posts;
+    } catch (error) {
+      if (path === 'kvantoriumsvdzd' || error.message.includes('429')) throw error;
+    }
+  }
+  throw Error('ВК не вернул записи');
+}
+const items = await readWall();
 const known = new Set(readdirSync(dir).filter(f => f.endsWith('.md')).map(f =>
   readFileSync(resolve(dir,f),'utf8').match(/vk\.com\/wall(-?\d+_\d+)/)?.[1]));
 // Последний пост, уже оформленный вручную. Не переносим старый архив.
@@ -70,12 +82,16 @@ for (const post of posts) {
   if (known.has(id)) continue;
   const source = 'https://vk.com/wall' + id;
   const original = post.copy_history?.[0];
-  const text = [post.text, original?.text].filter(Boolean).map(plain).join('\n\n');
+  const media = post.attachments?.find(a => a.type === 'clip' || a.type === 'video');
+  const video = media?.[media.type];
+  const text = [post.text || video?.description, original?.text].filter(Boolean).map(plain).join('\n\n');
   const lines = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   const title = lines[0]?.length > 95 ? Array.from(lines[0]).slice(0,90).join('').replace(/\s+\S*$/, '') + '…' : lines[0] || 'Новость Кванториума';
   if (lines.length > 1 && lines[0] === title) lines.shift();
   const photos = (post.attachments ?? []).filter(a=>a.type==='photo');
   if (!photos.length) photos.push(...(original?.attachments ?? []).filter(a=>a.type==='photo'));
+  if (!photos.length && video?.image?.length) photos.push({photo:{sizes:video.image}});
+  if (!text && !photos.length) continue;
   const gallery = [];
   const slug = 'vk-' + id.replace('-', 'club');
   for (const {photo} of photos.slice(0, 10)) {

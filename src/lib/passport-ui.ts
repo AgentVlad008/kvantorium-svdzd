@@ -120,6 +120,7 @@ function update() {
 }
 for (const opener of document.querySelectorAll<HTMLButtonElement>("[data-passport]")) {
 	opener.hidden=false;
+	opener.disabled=false;
 	opener.onclick=()=>{
 		update();
 		book.querySelector<HTMLDetailsElement>(".guide")!.open=!book.querySelector("progress")!.value;

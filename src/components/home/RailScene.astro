@@ -508,9 +508,11 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 			drawTrains();
 		}
 
+		// Layout depends on the quiz, passport controls and final font metrics.
+		let layoutReady = false;
 		let frame = 0;
 		function scheduleTracks() {
-			if (frame) return;
+			if (!layoutReady || frame) return;
 			frame = requestAnimationFrame(() => {
 				frame = 0;
 				drawTracks();
@@ -525,7 +527,14 @@ const trainHeight = trainWidth * trainArt.height / trainArt.width;
 		narrowLayout.addEventListener("change", scheduleTracks);
 		window.addEventListener("kv-display", scheduleTracks);
 		reduced.addEventListener("change", drawTrains);
-		void document.fonts.ready.then(scheduleTracks);
+		function startLayout() {
+			void document.fonts.ready.then(() => {
+				layoutReady = true;
+				scheduleTracks();
+			});
+		}
+		if (document.readyState === "complete") startLayout();
+		else document.addEventListener("DOMContentLoaded", startLayout, { once: true });
 	}
 </script>
 

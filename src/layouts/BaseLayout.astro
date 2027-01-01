@@ -204,6 +204,7 @@ const structured = {
 					}
 				}
 				updateMap();
+				document.addEventListener("kv-clock-ready", updateMap, { once:true });
 				document.addEventListener("DOMContentLoaded", updateMap);
 				document.addEventListener("visibilitychange", updateMap);
 				window.addEventListener("kv-display", updateMap);

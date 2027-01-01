@@ -25,7 +25,7 @@ import Premiere from "./Premiere.astro";
 						<span class="d-none d-sm-inline">Смотреть ролик</span><span class="d-sm-none">Ролик</span> <small>0:58</small>
 					</a>
 				</div>
-				<button class="quest" type="button" data-passport hidden aria-haspopup="dialog" aria-controls="passport">
+				<button class="quest" type="button" data-passport disabled aria-haspopup="dialog" aria-controls="passport">
 					<svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
 						<rect x="5" y="3" width="22" height="26" rx="4"/>
 						<circle cx="16" cy="14" r="7"/>
@@ -80,7 +80,8 @@ import Premiere from "./Premiere.astro";
 	}
 
 	.hero__actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; }
-	.quest:not([hidden]) { display: flex; }
+	.quest { display: flex; }
+	.quest:disabled { visibility:hidden; }
 	.quest {
 		align-items: center;
 		gap: 12px;
