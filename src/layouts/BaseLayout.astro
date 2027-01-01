@@ -231,6 +231,21 @@ const structured = {
 		<script is:inline>
 			// Retry a failed local picture once, without reloading the page.
 			const retriedPictures = new WeakMap();
+			const retryQueue = [];
+			let retryTimer;
+			function retryNextPicture() {
+				retryTimer = undefined;
+				if (document.hidden) return;
+				while (retryQueue.length) {
+					if (retryQueue.shift()()) break;
+				}
+				if (retryQueue.length) retryTimer = setTimeout(retryNextPicture, 1100);
+			}
+			function schedulePictureRetry() {
+				if (retryQueue.length && !document.hidden && retryTimer === undefined)
+					retryTimer = setTimeout(retryNextPicture, 4000 + Math.random() * 900);
+			}
+			document.addEventListener("visibilitychange", schedulePictureRetry);
 			document.addEventListener("error", event => {
 				const image = event.target;
 				if (!(image instanceof HTMLImageElement || image instanceof SVGImageElement)) return;
@@ -243,12 +258,14 @@ const structured = {
 				// Галерея использует один элемент для разных фотографий.
 				if (retriedPictures.get(image) === address.href) return;
 				retriedPictures.set(image, address.href);
-				setTimeout(() => {
+				retryQueue.push(() => {
 					if (!image.isConnected || image.getAttribute(attr) !== src) return;
 					if (image instanceof HTMLImageElement && (!image.complete || image.naturalWidth)) return;
 					image.removeAttribute(attr);
 					image.setAttribute(attr, src);
-				}, 3500 + Math.random() * 2000);
+					return true;
+				});
+				schedulePictureRetry();
 			}, true);
 		</script>
 	</head>

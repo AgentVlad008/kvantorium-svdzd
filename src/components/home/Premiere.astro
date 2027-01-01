@@ -48,6 +48,29 @@ import mark from "../../assets/logos/kvantorium-mark.svg";
 	let generation = 0;
 	let streaming = false;
 
+	let blockedUntil = 0;
+	let retryTimer = 0;
+
+	function waitForServer(header: string | null) {
+		clearFilm();
+		const delay = header && /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header || '') - Date.now();
+		blockedUntil = Math.max(blockedUntil, Date.now() + (Number.isFinite(delay) && delay > 0 ? delay : 15000));
+		showPause();
+	}
+
+	function showPause() {
+		if (!film.open) return;
+		video.hidden = true;
+		status.hidden = false;
+		progress.hidden = true;
+		const seconds = Math.ceil((blockedUntil - Date.now()) / 1000);
+		retry.hidden = seconds > 0;
+		message.textContent = seconds > 0
+			? 'Сервер занят. Повторить можно через ' + seconds + ' с.'
+			: 'Можно снова запустить ролик.';
+		if (seconds > 0) retryTimer = window.setTimeout(showPause, 1000);
+	}
+
 	function failed() {
 		if (!film.open) return;
 		video.hidden = true;
@@ -58,6 +81,7 @@ import mark from "../../assets/logos/kvantorium-mark.svg";
 	}
 
 	function clearFilm() {
+		window.clearTimeout(retryTimer);
 		generation++;
 		streaming = false;
 		stream?.destroy();
@@ -95,6 +119,7 @@ import mark from "../../assets/logos/kvantorium-mark.svg";
 		xhr.onerror = failed;
 		xhr.onload = () => {
 			if (!film.open || xhr !== request) return;
+			if (xhr.status === 429) return waitForServer(xhr.getResponseHeader('Retry-After'));
 			if (xhr.status !== 200 || !xhr.response.size) return failed();
 			request = undefined;
 			movie = URL.createObjectURL(xhr.response);
@@ -109,6 +134,7 @@ import mark from "../../assets/logos/kvantorium-mark.svg";
 
 	async function loadFilm() {
 		clearFilm();
+		if (Date.now() < blockedUntil) return showPause();
 		const id = generation;
 		const playlist = new URL('hls/index.m3u8', link.href).href;
 		video.hidden = false;
@@ -124,7 +150,14 @@ import mark from "../../assets/logos/kvantorium-mark.svg";
 				if (!Hls.isSupported()) return loadBackup();
 				stream = new Hls({ enableWorker: false, maxBufferLength: 8, maxMaxBufferLength: 12 });
 				stream.on(Hls.Events.ERROR, (_, error) => {
-					if (error.fatal && generation === id) loadBackup();
+					if (generation !== id) return;
+					const network = error.networkDetails;
+					if (error.response?.code === 429 || network?.status === 429) {
+						const header = network instanceof XMLHttpRequest ? network.getResponseHeader('Retry-After')
+							: network instanceof Response ? network.headers.get('Retry-After') : null;
+						return waitForServer(header);
+					}
+					if (error.fatal) loadBackup();
 				});
 				stream.loadSource(playlist);
 				stream.attachMedia(video);
